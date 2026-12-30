@@ -607,7 +607,7 @@ sequenceDiagram
     M2->>LK: score entre GRAY e HIGH (ou margem pequena)
     LK-->>P: gallery_match gray (candidato anotado)
     P->>ID: busca confirmação verbal no transcript/clipe
-    ID-->>P: confirma -> aplica nome; não confirma -> mantém [Person N]
+    ID-->>P: confirma -> aplica nome, não confirma -> mantém [Person N]
     end
 ```
 
