@@ -1,3 +1,8 @@
 .env
-!.env.sample
+!.env.example
 node_modules/
+dist/
+data/
+meetings/
+persons/
+*.log

@@ -1,6 +1,6 @@
 # Fase 0 — Fundação e diagnóstico
 
-- **Status**: ⬜ pendente (não iniciada)
+- **Status**: ✅ concluída
 - **Depende de**: nada
 - **Referências**: `docs/spec.md` §2, §8, §9; `architecture.md` §1
 
@@ -58,18 +58,53 @@ npm test
 
 ## Critérios de aceite
 
-- [ ] `minutes --help` funciona e mostra os comandos da fase atual.
-- [ ] `minutes doctor` checa Node, ffmpeg, ffprobe, chave, diretórios e SQLite.
-- [ ] `doctor --json` retorna JSON válido e exit code coerente (`0` se tudo OK,
+- [x] `minutes --help` funciona e mostra os comandos da fase atual.
+- [x] `minutes doctor` checa Node, ffmpeg, ffprobe, chave, diretórios e SQLite.
+- [x] `doctor --json` retorna JSON válido e exit code coerente (`0` se tudo OK,
       `!= 0` caso contrário).
-- [ ] Config inválida falha cedo com mensagem acionável (sem stack trace).
-- [ ] `npm test` passa sem rede e sem créditos OpenRouter.
-- [ ] `.env.example` contém `OPENROUTER_API_KEY` (e não `OPENAI_API_KEY`).
+- [x] Config inválida falha cedo com mensagem acionável (sem stack trace).
+- [x] `npm test` passa sem rede e sem créditos OpenRouter.
+- [x] `.env.example` contém `OPENROUTER_API_KEY` (e não `OPENAI_API_KEY`).
 
 ## O que foi entregue
 
-> Preencher ao concluir a fase. **Atualmente: nada — fase não iniciada.**
+- `package.json`: `type: module`, bin `minutes` (`dist/cli.js`), scripts
+  `minutes` (`tsx src/cli.ts`), `test` (`vitest run`), `typecheck` (`tsc --noEmit`)
+  e `build` (`tsc -p tsconfig.build.json && chmod +x dist/cli.js`); devDependencies
+  `typescript`, `tsx`, `vitest`, `@types/node`.
+- `tsconfig.json` (estrito, `NodeNext`, `noEmit`) e `tsconfig.build.json`
+  (emite `dist/`).
+- `.env.example` com todas as variáveis de `docs/spec.md` §9, começando por
+  `OPENROUTER_API_KEY`; `.gitignore` ignora `.env`, `node_modules/`, `dist/`,
+  `data/`, `meetings/` e `persons/`.
+- `src/config.ts`: `loadConfig()` com defaults/validação de tipos, enums,
+  limites de chunks e thresholds, `loadEnv()`/`parseEnvFile()` (`.env` com
+  precedência do ambiente do processo, inclusive valores vazios) e `ConfigError`.
+- `src/doctor.ts`: `runDoctor()` com checks `node` (>= 22.19), `ffmpeg`,
+  `ffprobe`, `openrouter_api_key`, `meetings_dir`, `persons_dir` e `db`;
+  diretórios são criados sob demanda e verificados como graváveis.
+- `src/cli.ts`: `runCli()` com `--help`/`-h`/`help`, `--version`, comando
+  `doctor` com `--json`, mensagens em pt-BR e códigos de saída 0 (OK), 1
+  (ambiente/config inválidos) e 2 (uso/comando desconhecido).
+- Testes: `test/config.test.ts` e `test/doctor.test.ts` (14 testes, offline,
+  sem rede nem créditos, com probe de comandos injetado).
+- Verificado via CLI: `--help`, `doctor` com chave presente (7/7 OK, exit 0),
+  `doctor --json` com `OPENROUTER_API_KEY` vazio (JSON `ok:false`, exit 1),
+  `npm test` (14/14), `npm run typecheck` e `npm run build`.
 
 ## O que aprendemos
 
-> Preencher ao concluir a fase. **Atualmente: nada — fase não iniciada.**
+- Node 24 tem `process.loadEnvFile`, mas fizemos um parser próprio de `.env`
+  para mesclar com um objeto de ambiente injetável (testes determinísticos) e
+  garantir que uma variável vazia no ambiente (`OPENROUTER_API_KEY=`) vença o
+  `.env` e seja reportada como ausente.
+- O `doctor` não deve exigir `OPENROUTER_API_KEY` no parse da config: ele
+  carrega a config com `requireApiKey: false` e transforma a ausência da chave
+  em um check falho (exit 1), mantendo o diagnóstico completo; demais comandos
+  usarão o default `requireApiKey: true` e falharão cedo.
+- Checks de `ffmpeg`/`ffprobe` são injetáveis (`probeCommand`) para os testes
+  rodarem offline e independentes do binário instalado, mas o default executa
+  `<comando> -version` de verdade.
+- `npm install` não rodou postinstall do esbuild por causa de `allowScripts`,
+  mas `tsx`/`vitest` funcionaram porque os binários por plataforma
+  (`@esbuild/linux-x64`) foram instalados normalmente.

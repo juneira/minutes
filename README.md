@@ -5,9 +5,8 @@ consolidadas e nomeadas, usando **OpenRouter** (STT + agentes de chat),
 **`@earendil-works/pi-durable` + SQLite** para orquestração durável e
 **embeddings de voz locais** para reconhecer pessoas entre reuniões.
 
-> **Status atual**: documentação concluída (spec, arquitetura e plano de fases).
-> Implementação ainda **não iniciada** — próxima etapa: Fase 0
-> (`minutes doctor`). Veja [`docs/PLAN.md`](docs/PLAN.md).
+> **Status atual**: Fase 0 concluída (`minutes --help` e `minutes doctor`).
+> Próxima etapa: Fase 1 (ingestão + SQLite). Veja [`docs/PLAN.md`](docs/PLAN.md).
 
 ## O que o sistema faz
 
@@ -68,7 +67,7 @@ disco local (`0600`), nunca é enviada ao OpenRouter, e pode ser apagada com
 - `OPENROUTER_API_KEY`
 - (Fase 5+) runtime/modelo ONNX local para embeddings de voz
 
-## CLI (planejada)
+## CLI
 
 O binário será `minutes` (em desenvolvimento: `npm run minutes -- <comando>`):
 

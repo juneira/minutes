@@ -866,7 +866,7 @@ minutes persons forget <Person_Folder> [--delete-folder]     # apaga voiceprints
 
 ## 9. Configuração
 
-`.env` (substituir o atual `OPENAI_API_KEY`):
+`.env` (ver também `.env.example`):
 
 ```dotenv
 OPENROUTER_API_KEY=sk-or-...

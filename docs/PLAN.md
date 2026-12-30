@@ -8,10 +8,10 @@ Plano incremental para construir o sistema descrito em [`spec.md`](spec.md) e
 
 | Campo | Valor |
 | --- | --- |
-| **Fase atual** | **Fase 0 — Fundação e diagnóstico** |
-| **Status** | ⬜ não iniciada (parou antes de começar a implementação) |
-| **Último entregável testável** | nenhum (apenas documentação: `docs/spec.md`, `architecture.md`) |
-| **Próximo passo** | executar a Fase 0 (`docs/plans/PHASE_0.md`) |
+| **Fase atual** | **Fase 1 — Ingestão e estado durável em SQLite** |
+| **Status** | ⬜ pendente |
+| **Último entregável testável** | Fase 0: `minutes --help` e `minutes doctor [--json]` |
+| **Próximo passo** | executar a Fase 1 (`docs/plans/PHASE_1.md`) |
 
 > **Ao concluir cada fase**, atualizar:
 > 1. este bloco “Estado atual” (fase e status);
@@ -49,7 +49,7 @@ Legenda de status: ⬜ pendente · 🟨 em andamento · ✅ concluída · ⛔ bl
 
 | Fase | Objetivo | Entregável testável via CLI | Status | Doc |
 | --- | --- | --- | --- | --- |
-| **0** | Fundação do projeto, CLI, config e diagnóstico do ambiente | `minutes doctor` e `minutes --help` | ⬜ pendente | [PHASE_0.md](plans/PHASE_0.md) |
+| **0** | Fundação do projeto, CLI, config e diagnóstico do ambiente | `minutes doctor` e `minutes --help` | ✅ concluída | [PHASE_0.md](plans/PHASE_0.md) |
 | **1** | Ingestão idempotente de áudio e estado durável em SQLite | `minutes ingest <audio>`, `minutes status [id]`, `minutes show <id>` | ⬜ pendente | [PHASE_1.md](plans/PHASE_1.md) |
 | **2** | Preparação de áudio: probe, normalização e plano de chunks | `minutes prepare <id>` + inspeção de `manifest.json`/`chunks/` | ⬜ pendente | [PHASE_2.md](plans/PHASE_2.md) |
 | **3** | Transcrição nos 3 modelos via OpenRouter, com cache e degradação | `minutes transcribe <id>` (e `--fake`) + 3 arquivos em `transcriptions/` | ⬜ pendente | [PHASE_3.md](plans/PHASE_3.md) |

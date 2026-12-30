@@ -1,7 +1,27 @@
 {
+  "name": "minutes",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pipeline durável de transcrições de reuniões (OpenRouter + pi-durable + embeddings locais)",
+  "bin": {
+    "minutes": "./dist/cli.js"
+  },
+  "scripts": {
+    "minutes": "tsx src/cli.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/cli.js"
+  },
   "dependencies": {
     "@earendil-works/chord": "^1.12.0",
     "@earendil-works/pi-ai": "^1.12.0",
     "@earendil-works/pi-durable": "^1.12.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.18",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   }
 }
