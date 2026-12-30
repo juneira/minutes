@@ -1,8 +1,17 @@
 #!/usr/bin/env node
+import { existsSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { resolve } from "node:path";
 import { ConfigError, loadConfig, loadEnv } from "./config.js";
+import { UserError } from "./errors.js";
 import { runDoctor, type CommandProbeResult } from "./doctor.js";
+import {
+  getMeeting,
+  ingestAudio,
+  listMeetings,
+  summarizeMeeting,
+  type MeetingRecord,
+} from "./ingest.js";
 
 const VERSION = "0.1.0";
 
@@ -21,8 +30,10 @@ Uso:
   minutes <comando> [opções]
 
 Comandos disponíveis:
-  doctor [--json]   Diagnóstico do ambiente (Node, ffmpeg/ffprobe,
-                    OPENROUTER_API_KEY, diretórios e caminho do SQLite)
+  doctor [--json]                              Diagnóstico do ambiente
+  ingest <audio> [--date YYYY-MM-DD]           Ingere um áudio (idempotente)
+  status [meetingId] [--json]                  Lista status/fase/custo
+  show <meetingId> [--format json]             Exibe o MeetingDoc/artefatos
 
 Opções:
   -h, --help        Exibe esta ajuda
@@ -30,8 +41,31 @@ Opções:
 
 Exemplos:
   npm run minutes -- --help
-  npm run minutes -- doctor
-  npm run minutes -- doctor --json`;
+  npm run minutes -- doctor --json
+  npm run minutes -- ingest ./reuniao.mp3 --date 2026-12-30
+  npm run minutes -- status --json
+  npm run minutes -- show 2026_12_30_a1b2c3d4 --format json`;
+
+function formatCost(costUsd: number): string {
+  return `$${costUsd.toFixed(4)}`;
+}
+
+function printMeetingDetail(record: MeetingRecord, cwd: string, out: (line: string) => void): void {
+  const doc = record.doc;
+  out(`meetingId: ${doc.meetingId}`);
+  out(`date: ${doc.date}`);
+  out(`status: ${doc.status}`);
+  out(`folder: ${doc.folder}`);
+  out(`audio: ${doc.audio.path}`);
+  out(`audio.sha256: ${doc.audio.sha256}`);
+  out(`audio.format: ${doc.audio.format}`);
+  out(`audio.sizeBytes: ${doc.audio.sizeBytes}`);
+  out(`costUsd: ${formatCost(doc.costUsd)}`);
+  if (doc.pipelineTaskId !== undefined) out(`pipelineTaskId: ${doc.pipelineTaskId}`);
+  if (doc.error) out(`error: [${doc.error.phase}] ${doc.error.message}`);
+  const absoluteAudio = resolve(cwd, doc.audio.path);
+  out(`audio.exists: ${existsSync(absoluteAudio) ? "sim" : "não"}`);
+}
 
 export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<number> {
   const out = io.stdout ?? ((line: string) => console.log(line));
@@ -51,18 +85,19 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
     return 0;
   }
 
-  if (command === "doctor") {
-    const allowed = new Set(["--json"]);
-    const unknown = rest.find((arg) => !allowed.has(arg));
-    if (unknown) {
-      err(`Opção desconhecida para doctor: ${unknown}`);
-      err("Uso: minutes doctor [--json]");
-      return 2;
-    }
-    const json = rest.includes("--json");
+  const loadLocalConfig = () => loadConfig({ env, cwd, requireApiKey: false });
 
-    try {
-      const config = loadConfig({ env, cwd, requireApiKey: false });
+  try {
+    if (command === "doctor") {
+      const allowed = new Set(["--json"]);
+      const unknown = rest.find((arg) => !allowed.has(arg));
+      if (unknown) {
+        err(`Opção desconhecida para doctor: ${unknown}`);
+        err("Uso: minutes doctor [--json]");
+        return 2;
+      }
+      const json = rest.includes("--json");
+      const config = loadLocalConfig();
       const report = runDoctor(config, {
         nodeVersion: io.nodeVersion,
         probeCommand: io.probeCommand,
@@ -84,18 +119,147 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         );
       }
       return report.ok ? 0 : 1;
-    } catch (error) {
-      if (error instanceof ConfigError) {
-        err(`Erro de configuração: ${error.message}`);
-        return 1;
-      }
-      throw error;
     }
-  }
 
-  err(`Comando desconhecido: ${command}`);
-  err("Use `minutes --help` para ver os comandos disponíveis.");
-  return 2;
+    if (command === "ingest") {
+      let date: string | undefined;
+      let audioArg: string | undefined;
+      for (let i = 0; i < rest.length; i += 1) {
+        const arg = rest[i]!;
+        if (arg === "--date") {
+          const value = rest[i + 1];
+          if (!value || value.startsWith("--")) {
+            err("Opção --date exige um valor no formato YYYY-MM-DD.");
+            return 2;
+          }
+          date = value;
+          i += 1;
+        } else if (arg.startsWith("--date=")) {
+          date = arg.slice("--date=".length);
+        } else if (arg.startsWith("-")) {
+          err(`Opção desconhecida para ingest: ${arg}`);
+          return 2;
+        } else if (!audioArg) {
+          audioArg = arg;
+        } else {
+          err(`Argumento inesperado para ingest: ${arg}`);
+          return 2;
+        }
+      }
+      if (!audioArg) {
+        err("Uso: minutes ingest <audio> [--date YYYY-MM-DD]");
+        return 2;
+      }
+      const config = loadLocalConfig();
+      const result = await ingestAudio(config, { audioPath: audioArg, date });
+      out(result.meetingId);
+      return 0;
+    }
+
+    if (command === "status") {
+      let json = false;
+      let meetingId: string | undefined;
+      for (const arg of rest) {
+        if (arg === "--json") {
+          json = true;
+        } else if (arg.startsWith("-")) {
+          err(`Opção desconhecida para status: ${arg}`);
+          return 2;
+        } else if (!meetingId) {
+          meetingId = arg;
+        } else {
+          err(`Argumento inesperado para status: ${arg}`);
+          return 2;
+        }
+      }
+      const config = loadLocalConfig();
+      if (meetingId) {
+        const record = await getMeeting(config, meetingId);
+        if (!record) throw new UserError(`Reunião não encontrada: ${meetingId}`);
+        if (json) {
+          out(JSON.stringify(summarizeMeeting(record.doc), null, 2));
+        } else {
+          printMeetingDetail(record, cwd, out);
+        }
+        return 0;
+      }
+      const records = await listMeetings(config);
+      if (json) {
+        out(JSON.stringify({ meetings: records.map((record) => summarizeMeeting(record.doc)) }, null, 2));
+      } else if (records.length === 0) {
+        out("Nenhuma reunião encontrada.");
+      } else {
+        out("MEETING_ID\tDATE\tSTATUS\tCUSTO");
+        for (const record of records) {
+          const doc = record.doc;
+          out(`${doc.meetingId}\t${doc.date}\t${doc.status}\t${formatCost(doc.costUsd)}`);
+        }
+      }
+      return 0;
+    }
+
+    if (command === "show") {
+      let format = "summary";
+      let meetingId: string | undefined;
+      for (let i = 0; i < rest.length; i += 1) {
+        const arg = rest[i]!;
+        if (arg === "--format") {
+          const value = rest[i + 1];
+          if (!value || value.startsWith("--")) {
+            err("Opção --format exige um valor (summary ou json).");
+            return 2;
+          }
+          format = value;
+          i += 1;
+        } else if (arg.startsWith("--format=")) {
+          format = arg.slice("--format=".length);
+        } else if (arg.startsWith("-")) {
+          err(`Opção desconhecida para show: ${arg}`);
+          return 2;
+        } else if (!meetingId) {
+          meetingId = arg;
+        } else {
+          err(`Argumento inesperado para show: ${arg}`);
+          return 2;
+        }
+      }
+      if (!meetingId) {
+        err("Uso: minutes show <meetingId> [--format summary|json]");
+        return 2;
+      }
+      if (format !== "summary" && format !== "json") {
+        err(`Formato inválido para show: "${format}". Use summary ou json.`);
+        return 2;
+      }
+      const config = loadLocalConfig();
+      const record = await getMeeting(config, meetingId);
+      if (!record) throw new UserError(`Reunião não encontrada: ${meetingId}`);
+      if (format === "json") {
+        out(JSON.stringify(record.doc, null, 2));
+      } else {
+        printMeetingDetail(record, cwd, out);
+        const dir = join(config.meetingsDir, record.doc.folder);
+        out(`artifacts.transcriptions: ${existsSync(join(dir, "transcriptions")) ? "presente" : "ausente"}`);
+        out(`artifacts.derived: ${existsSync(join(dir, "derived")) ? "presente" : "ausente"}`);
+      }
+      return 0;
+    }
+
+    err(`Comando desconhecido: ${command}`);
+    err("Use `minutes --help` para ver os comandos disponíveis.");
+    return 2;
+  } catch (error) {
+    if (error instanceof ConfigError) {
+      err(`Erro de configuração: ${error.message}`);
+      return 1;
+    }
+    if (error instanceof UserError) {
+      err(`Erro: ${error.message}`);
+      return 1;
+    }
+    err(`Erro inesperado: ${error instanceof Error ? error.message : String(error)}`);
+    return 1;
+  }
 }
 
 function isMainModule(): boolean {

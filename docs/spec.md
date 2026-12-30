@@ -287,7 +287,7 @@ type MeetingDoc = {
     finalPath?: string;
   };
   costUsd: number;
-  pipelineTaskId?: string;
+  pipelineTaskId?: number;            // TaskId do pi-durable
 };
 ```
 
@@ -898,8 +898,10 @@ MINUTES_MAX_VOICEPRINTS_PER_PERSON=20
 MINUTES_AUTO_CREATE_PERSONS=true         # criar pasta em persons/ com evidência forte
 ```
 
-- `config.ts` carrega/valida (schema) e falha cedo se `OPENROUTER_API_KEY`,
-  `ffmpeg`/`ffprobe` ou diretórios estiverem ausentes.
+- `config.ts` carrega/valida (schema); comandos que chamam OpenRouter falham
+  cedo se `OPENROUTER_API_KEY` estiver ausente. Comandos locais (`doctor`,
+  `ingest`, `status`, `show`, etc.) carregam com `requireApiKey: false` e o
+  `doctor` reporta a chave como um check.
 - `HarnessOptions.identity` pode nomear a aplicação nos headers de atribuição
   do OpenRouter (opcional; `pi-durable` já manda atribuição padrão).
 - Glossário de termos/`keyterms` configurável por reunião (ex.:

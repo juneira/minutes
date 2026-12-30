@@ -5,8 +5,9 @@ consolidadas e nomeadas, usando **OpenRouter** (STT + agentes de chat),
 **`@earendil-works/pi-durable` + SQLite** para orquestração durável e
 **embeddings de voz locais** para reconhecer pessoas entre reuniões.
 
-> **Status atual**: Fase 0 concluída (`minutes --help` e `minutes doctor`).
-> Próxima etapa: Fase 1 (ingestão + SQLite). Veja [`docs/PLAN.md`](docs/PLAN.md).
+> **Status atual**: Fase 1 concluída (`minutes ingest/status/show` + SQLite
+> durável). Próxima etapa: Fase 2 (preparação de áudio/chunks). Veja
+> [`docs/PLAN.md`](docs/PLAN.md).
 
 ## O que o sistema faz
 

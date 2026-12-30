@@ -145,4 +145,9 @@ introduz a dependência local de embedding (modelo ONNX + thresholds a calibrar)
 - Evitar logar transcrições, áudio ou vetores de embedding.
 - `tsconfig` estrito; sem dependências novas sem justificar (preferir `fetch`
   nativo para STT e `ffmpeg` local).
-- Comentários/código em inglês; documentação e mensagens de CLI em pt-BR.
+- **Código apenas em inglês**: identificadores, comentários, mensagens de
+  exceção/`throw`/`raises` e logs internos devem ser escritos em inglês.
+- **Documentação em inglês e português**: documentos (`spec.md`, `architecture.md`,
+  `PLAN.md`, `PHASE_X.md`, `README.md`) podem ser escritos em inglês ou
+  português (o estado atual já está correto). Mensagens de CLI voltadas ao
+  usuário continuam em pt-BR.
