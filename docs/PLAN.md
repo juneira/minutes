@@ -8,10 +8,10 @@ Plano incremental para construir o sistema descrito em [`spec.md`](spec.md) e
 
 | Campo | Valor |
 | --- | --- |
-| **Fase atual** | **Fase 4 — Alinhamento determinístico** |
+| **Fase atual** | **Fase 5 — Vínculo global de falantes (embeddings, clusters e galeria)** |
 | **Status** | ⬜ pendente |
-| **Último entregável testável** | Fase 3: `minutes transcribe <id> [--fake]` + 3 arquivos em `transcriptions/` |
-| **Próximo passo** | executar a Fase 4 (`docs/plans/PHASE_4.md`) |
+| **Último entregável testável** | Fase 4: `minutes align <id>` + `derived/alignment.json` e `show --format alignment` |
+| **Próximo passo** | executar a Fase 5 (`docs/plans/PHASE_5.md`) |
 
 > **Ao concluir cada fase**, atualizar:
 > 1. este bloco “Estado atual” (fase e status);
@@ -53,7 +53,7 @@ Legenda de status: ⬜ pendente · 🟨 em andamento · ✅ concluída · ⛔ bl
 | **1** | Ingestão idempotente de áudio e estado durável em SQLite | `minutes ingest <audio>`, `minutes status [id]`, `minutes show <id>` | ✅ concluída | [PHASE_1.md](plans/PHASE_1.md) |
 | **2** | Preparação de áudio: probe, normalização e plano de chunks | `minutes prepare <id>` + inspeção de `manifest.json`/`chunks/` | ✅ concluída | [PHASE_2.md](plans/PHASE_2.md) |
 | **3** | Transcrição nos 3 modelos via OpenRouter, com cache e degradação | `minutes transcribe <id>` (e `--fake`) + 3 arquivos em `transcriptions/` | ✅ concluída | [PHASE_3.md](plans/PHASE_3.md) |
-| **4** | Alinhamento determinístico: tempos globais, turnos e candidatos | `minutes align <id>` + `derived/alignment.json` | ⬜ pendente | [PHASE_4.md](plans/PHASE_4.md) |
+| **4** | Alinhamento determinístico: tempos globais, turnos e candidatos | `minutes align <id>` + `derived/alignment.json` | ✅ concluída | [PHASE_4.md](plans/PHASE_4.md) |
 | **5** | Vínculo global de falantes: embeddings locais, clusters e galeria `persons/` | `minutes link <id>`, `minutes persons list/show/enroll` | ⬜ pendente | [PHASE_5.md](plans/PHASE_5.md) |
 | **6** | Merge/consenso (pré-classificação + agente) com `[não entendido]` | `minutes merge <id>` + `transcript.merged.md`/`merge_report.json` | ⬜ pendente | [PHASE_6.md](plans/PHASE_6.md) |
 | **7** | Identificação verbal, cadastro automático em `persons/` e voiceprints | `minutes identify <id>`, `minutes speakers set/show` | ⬜ pendente | [PHASE_7.md](plans/PHASE_7.md) |

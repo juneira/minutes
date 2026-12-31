@@ -551,8 +551,11 @@ cada modelo. **Sem LLM** e sem decidir ainda a identidade global dos falantes
    disponível; se nenhum modelo tiver diarização, os turnos ficam sem rótulo
    local (o `link` tentará agrupar por embedding; se não houver embeddings,
    tratar como `[Person 1]` único com warning).
-5. Escrever `derived/alignment.json` (turnos, rótulos locais, candidatos,
-   proveniência, warnings, confiança) e commitar checkpoint → fase `link`.
+5. Escrever `derived/alignment.json` (`version`, `meetingId`, `audioSha256`,
+   `durationS`, `inputHash`, `models`, `primaryDiarizer`/`secondaryDiarizer`,
+   `fallback`, `turnCount`, `speakerCount`, `confidence`, `warnings`, `turns`
+   com `turnId`/`startS`/`endS`/`localLabels`/`speakerAgreement`/`candidates` e
+   `fallback?`) e commitar checkpoint → fase `link`.
 
 ### 5.4 Vínculo global de falantes (`link`)
 

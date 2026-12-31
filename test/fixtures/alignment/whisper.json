@@ -1,0 +1,175 @@
+{
+  "model": "openai/whisper-large-v3-turbo",
+  "audioSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "params": {
+    "language": "pt",
+    "diarize": false
+  },
+  "language": "pt",
+  "durationS": 20,
+  "chunks": [
+    {
+      "index": 0,
+      "startS": 0,
+      "endS": 12,
+      "overlapS": 6,
+      "text": "Bom dia Oi Marcelo Fim do primeiro trecho",
+      "segments": [
+        {
+          "startS": 0,
+          "endS": 2,
+          "text": "Bom dia"
+        },
+        {
+          "startS": 2.2,
+          "endS": 5,
+          "text": "Oi Marcelo"
+        },
+        {
+          "startS": 10,
+          "endS": 11.5,
+          "text": "Fim do primeiro trecho"
+        }
+      ],
+      "words": [
+        {
+          "word": "Bom",
+          "startS": 0,
+          "endS": 0.4
+        },
+        {
+          "word": "dia",
+          "startS": 0.4,
+          "endS": 0.8
+        },
+        {
+          "word": "Oi",
+          "startS": 2.2,
+          "endS": 2.5
+        },
+        {
+          "word": "Marcelo",
+          "startS": 2.6,
+          "endS": 3.2
+        },
+        {
+          "word": "Fim",
+          "startS": 10,
+          "endS": 10.4
+        },
+        {
+          "word": "do",
+          "startS": 10.4,
+          "endS": 10.6
+        },
+        {
+          "word": "primeiro",
+          "startS": 10.6,
+          "endS": 11.0
+        },
+        {
+          "word": "trecho",
+          "startS": 11.0,
+          "endS": 11.5
+        }
+      ],
+      "speakerLabels": [],
+      "usage": {
+        "seconds": 12,
+        "costUsd": 0.0001
+      },
+      "generationId": "gen-whisper-0"
+    },
+    {
+      "index": 1,
+      "startS": 6,
+      "endS": 20,
+      "overlapS": 6,
+      "text": "Oi Marcelo Fim do primeiro trecho Continuacao do teste Tchau",
+      "segments": [
+        {
+          "startS": 6,
+          "endS": 8,
+          "text": "Oi Marcelo"
+        },
+        {
+          "startS": 10,
+          "endS": 11.5,
+          "text": "Fim do primeiro trecho"
+        },
+        {
+          "startS": 12,
+          "endS": 13.5,
+          "text": "Continuacao do teste"
+        },
+        {
+          "startS": 14.5,
+          "endS": 17,
+          "text": "Tchau"
+        }
+      ],
+      "words": [
+        {
+          "word": "Oi",
+          "startS": 6,
+          "endS": 6.3
+        },
+        {
+          "word": "Marcelo",
+          "startS": 6.4,
+          "endS": 7.0
+        },
+        {
+          "word": "Fim",
+          "startS": 10,
+          "endS": 10.4
+        },
+        {
+          "word": "do",
+          "startS": 10.4,
+          "endS": 10.6
+        },
+        {
+          "word": "primeiro",
+          "startS": 10.6,
+          "endS": 11.0
+        },
+        {
+          "word": "trecho",
+          "startS": 11.0,
+          "endS": 11.5
+        },
+        {
+          "word": "Continuacao",
+          "startS": 12,
+          "endS": 12.6
+        },
+        {
+          "word": "do",
+          "startS": 12.7,
+          "endS": 12.9
+        },
+        {
+          "word": "teste",
+          "startS": 13.0,
+          "endS": 13.5
+        },
+        {
+          "word": "Tchau",
+          "startS": 14.5,
+          "endS": 15.0
+        }
+      ],
+      "speakerLabels": [],
+      "usage": {
+        "seconds": 14,
+        "costUsd": 0.0001
+      },
+      "generationId": "gen-whisper-1"
+    }
+  ],
+  "usage": {
+    "seconds": 26,
+    "costUsd": 0.0002
+  }
+}

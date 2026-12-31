@@ -14,6 +14,8 @@ import {
 } from "./ingest.js";
 import { prepareMeeting, readManifest } from "./prepare.js";
 import { transcribeMeeting } from "./transcribe.js";
+import { alignMeeting, readAlignment } from "./align.js";
+import type { AlignmentResult } from "./pipeline/alignment-types.js";
 
 const VERSION = "0.1.0";
 
@@ -36,6 +38,7 @@ Comandos disponíveis:
   ingest <audio> [--date YYYY-MM-DD]           Ingere um áudio (idempotente)
   prepare <meetingId> [--force]                Normaliza e planeja chunks
   transcribe <meetingId> [--models a,b] [--fake]  Transcreve nos modelos STT
+  align <meetingId>                            Gera turnos/candidatos em alignment.json
   status [meetingId] [--json]                  Lista status/fase/custo
   show <meetingId> [--format json|manifest]    Exibe o MeetingDoc/artefatos
 
@@ -49,6 +52,7 @@ Exemplos:
   npm run minutes -- ingest ./reuniao.mp3 --date 2026-12-30
   npm run minutes -- prepare 2026_12_30_a1b2c3d4
   npm run minutes -- transcribe 2026_12_30_a1b2c3d4 --fake
+  npm run minutes -- align 2026_12_30_a1b2c3d4
   npm run minutes -- status --json
   npm run minutes -- show 2026_12_30_a1b2c3d4 --format manifest`;
 
@@ -71,6 +75,36 @@ function printMeetingDetail(record: MeetingRecord, cwd: string, out: (line: stri
   if (doc.error) out(`error: [${doc.error.phase}] ${doc.error.message}`);
   const absoluteAudio = resolve(cwd, doc.audio.path);
   out(`audio.exists: ${existsSync(absoluteAudio) ? "sim" : "não"}`);
+}
+
+function printAlignmentSummary(
+  alignment: AlignmentResult,
+  out: (line: string) => void,
+): void {
+  const incompleteTurns = alignment.turns.filter(
+    (turn) => Object.keys(turn.candidates).length < alignment.models.length,
+  ).length;
+  out(`meetingId: ${alignment.meetingId}`);
+  out(`turnCount: ${alignment.turnCount}`);
+  out(`models: ${alignment.models.map((model) => model.model).join(", ")}`);
+  out(`primaryDiarizer: ${alignment.primaryDiarizer ?? "nenhum"}`);
+  out(`secondaryDiarizer: ${alignment.secondaryDiarizer ?? "nenhum"}`);
+  out(`fallback: ${alignment.fallback ? "sim" : "não"}`);
+  out(`confidence: ${alignment.confidence}`);
+  out(`speakerCount: ${alignment.speakerCount}`);
+  out(`incompleteTurns: ${incompleteTurns}/${alignment.turnCount}`);
+  out(`warnings: ${alignment.warnings.length}`);
+  for (const warning of alignment.warnings) out(`  - ${warning}`);
+  out("sample:");
+  for (const turn of alignment.turns.slice(0, 5)) {
+    out(
+      `  ${turn.turnId} [${turn.startS.toFixed(3)}-${turn.endS.toFixed(3)}] ` +
+        `labels=${JSON.stringify(turn.localLabels)} agreement=${turn.speakerAgreement}`,
+    );
+    for (const [modelId, candidate] of Object.entries(turn.candidates)) {
+      out(`    ${modelId} (${candidate.source}): ${candidate.text}`);
+    }
+  }
 }
 
 export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<number> {
@@ -259,6 +293,40 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
       return result.status === "failed" ? 1 : 0;
     }
 
+    if (command === "align") {
+      let meetingId: string | undefined;
+      for (const arg of rest) {
+        if (arg.startsWith("-")) {
+          err(`Opção desconhecida para align: ${arg}`);
+          return 2;
+        } else if (!meetingId) {
+          meetingId = arg;
+        } else {
+          err(`Argumento inesperado para align: ${arg}`);
+          return 2;
+        }
+      }
+      if (!meetingId) {
+        err("Uso: minutes align <meetingId>");
+        return 2;
+      }
+      const config = loadLocalConfig();
+      const result = await alignMeeting(config, meetingId);
+      if (result.updated) {
+        out(
+          `Alinhado ${result.meetingId}: ${result.alignment.turnCount} turno(s), ` +
+            `${result.alignment.warnings.length} aviso(s) -> ` +
+            `meetings/${result.doc.folder}/derived/alignment.json`,
+        );
+      } else {
+        out(
+          `${result.meetingId} já está alinhado: ${result.alignment.turnCount} turno(s), ` +
+            `${result.alignment.warnings.length} aviso(s)`,
+        );
+      }
+      return 0;
+    }
+
     if (command === "status") {
       let json = false;
       let meetingId: string | undefined;
@@ -303,13 +371,16 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
 
     if (command === "show") {
       let format = "summary";
+      let asJson = false;
       let meetingId: string | undefined;
       for (let i = 0; i < rest.length; i += 1) {
         const arg = rest[i]!;
-        if (arg === "--format") {
+        if (arg === "--json") {
+          asJson = true;
+        } else if (arg === "--format") {
           const value = rest[i + 1];
           if (!value || value.startsWith("--")) {
-            err("Opção --format exige um valor (summary, json ou manifest).");
+            err("Opção --format exige um valor (summary, json, manifest ou alignment).");
             return 2;
           }
           format = value;
@@ -327,11 +398,16 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         }
       }
       if (!meetingId) {
-        err("Uso: minutes show <meetingId> [--format summary|json]");
+        err("Uso: minutes show <meetingId> [--format summary|json|manifest|alignment] [--json]");
         return 2;
       }
-      if (format !== "summary" && format !== "json" && format !== "manifest") {
-        err(`Formato inválido para show: "${format}". Use summary, json ou manifest.`);
+      if (
+        format !== "summary" &&
+        format !== "json" &&
+        format !== "manifest" &&
+        format !== "alignment"
+      ) {
+        err(`Formato inválido para show: "${format}". Use summary, json, manifest ou alignment.`);
         return 2;
       }
       const config = loadLocalConfig();
@@ -347,6 +423,20 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
           );
         }
         out(JSON.stringify(manifest, null, 2));
+      } else if (format === "alignment") {
+        const alignment: AlignmentResult | undefined = readAlignment(
+          join(config.meetingsDir, record.doc.folder),
+        );
+        if (!alignment) {
+          throw new UserError(
+            `Alignment not found for meeting ${meetingId}; run "minutes align ${meetingId}" first.`,
+          );
+        }
+        if (asJson) {
+          out(JSON.stringify(alignment, null, 2));
+        } else {
+          printAlignmentSummary(alignment, out);
+        }
       } else {
         printMeetingDetail(record, cwd, out);
         const dir = join(config.meetingsDir, record.doc.folder);

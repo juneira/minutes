@@ -1,6 +1,6 @@
 # Fase 4 — Alinhamento determinístico
 
-- **Status**: ⬜ pendente (não iniciada)
+- **Status**: ✅ concluída
 - **Depende de**: Fase 3
 - **Referências**: `docs/spec.md` §4.2, §5.3; `architecture.md` §4, §8
 
@@ -62,24 +62,68 @@ npm test
 
 ## Critérios de aceite
 
-- [ ] `align` roda sem rede/LLM e sem créditos OpenRouter.
-- [ ] `derived/alignment.json` segue o formato acordado no spec (§5.3/§4.2) e
+- [x] `align` roda sem rede/LLM e sem créditos OpenRouter.
+- [x] `derived/alignment.json` segue o formato acordado no spec (§5.3/§4.2) e
       é consumível pela fase seguinte.
-- [ ] Palavras duplicadas na janela de overlap não aparecem duas vezes nos
+- [x] Palavras duplicadas na janela de overlap não aparecem duas vezes nos
       candidatos.
-- [ ] Tempos são globais (batem com `manifest.json`) e ordenados.
-- [ ] Com MAI+Scribe, divergência de diarização marca `speakerAgreement:false`
+- [x] Tempos são globais (batem com `manifest.json`) e ordenados.
+- [x] Com MAI+Scribe, divergência de diarização marca `speakerAgreement:false`
       e gera warning sem quebrar.
-- [ ] Com apenas 2 modelos (1 deles sem diarização), ainda gera turnos e
+- [x] Com apenas 2 modelos (1 deles sem diarização), ainda gera turnos e
       candidatos com warnings claros.
-- [ ] Turnos com `words` ausentes usam `segments` como fallback.
-- [ ] `alignment.json` é determinístico para o mesmo input.
-- [ ] `npm test` passa com fixtures offline.
+- [x] Turnos com `words` ausentes usam `segments` como fallback.
+- [x] `alignment.json` é determinístico para o mesmo input.
+- [x] `npm test` passa com fixtures offline (69 testes).
 
 ## O que foi entregue
 
-> Preencher ao concluir a fase. **Atualmente: nada — fase não iniciada.**
+- `src/pipeline/alignment-types.ts`: tipos do `alignment.json`
+  (`AlignmentResult`, `AlignmentTurn`, `AlignmentCandidate`,
+  `AlignmentModelInfo`) e aliases de modelo (`mai`, `scribe`, `whisper`).
+- `src/pipeline/align.ts`: `alignArtifacts` puro/determinístico com:
+  - normalização para tempo global e clamp na duração do áudio;
+  - dedupe de overlap entre chunks (threshold `prevEnd - 0.25 s` + matching de
+    palavras na fronteira);
+  - turnos base pelo diarizador primário (MAI > Scribe > outro), fusão por
+    mesmo rótulo local/chunk com gap < 1,5 s, quebra de turnos > 30 s;
+  - fallback por segmentos quando não há diarização;
+  - mapeamento do diarizador secundário por IoU >= 0,5 (inclui fallback por
+    palavras quando os segmentos do Scribe não têm speaker), consistência
+    primário↔secundário e warnings de divergência/ausência de secundário;
+  - extensão/criação de turnos fallback para tokens fora dos turnos diarizados;
+  - candidatos por turno/modelo usando `words` (ou `segments` quando ausentes)
+    pelo ponto médio do timestamp;
+  - `inputHash`, `confidence`, `speakerCount`, warnings determinísticos.
+- `src/align.ts`: `alignMeeting` lê artefatos de `transcriptions/` (via
+  `MeetingDoc.models` ou scan), lê duração do manifest, grava
+  `derived/alignment.json` atomicamente de forma idempotente (compara conteúdo)
+  e atualiza `MeetingDoc` (`alignment`, status `linking`, warnings mesclados).
+- `src/cli.ts`: comando `align <meetingId>` e
+  `show <meetingId> --format alignment [--json]` (resumo humano ou JSON
+  completo, incluindo `incompleteTurns` e amostra de turnos).
+- Fixtures: `test/fixtures/alignment/{mai,scribe,whisper}.json` com 2 chunks
+  sobrepostos, diarização permutada entre MAI/Scribe e palavras duplicadas.
+- Testes: `test/align.test.ts` (69 testes no total) cobrindo dedupe, tempos,
+  agreement/desacordo, 2 modelos com 1 sem diarização, fallback de
+  `segments`, ausência total de diarização, turnos fallback para tokens
+  descobertos, idempotência e CLI.
+- Verificado com o áudio real `test/fixtures/test_meeting_1.mp4`: transcrição
+  real nos 3 modelos + `align` gerou 5 turnos, 0 warnings, `confidence: high`,
+  `speakerCount: 2`, com Marcelo (`chunk0:S0`) e Ana Júlia (`chunk0:S1`)
+  consistentes entre MAI e Scribe em todos os turnos; rerun não alterou o JSON.
 
 ## O que aprendemos
 
-> Preencher ao concluir a fase. **Atualmente: nada — fase não iniciada.**
+- O Scribe real pode devolver segmento único sem `speaker`, mas com `speaker`
+  nas palavras; o alinhamento trata isso agrupando palavras por speaker/chunk
+  quando os segmentos não têm rótulo.
+- O tempo final de segmentos/words do provedor pode ultrapassar levemente a
+  duração normalizada (padding do MP3); `align` faz clamp por chunk/duração
+  para garantir timestamps dentro do áudio e ordenados.
+- `models` no `alignment.json` é ordenado por `modelId` (alfabético) para
+  determinismo; `primaryDiarizer`/`secondaryDiarizer` deixam os papéis
+  explícitos independentemente da ordem.
+- A idempotência é verificada comparando o JSON serializado com o arquivo
+  existente; o `inputHash` cobre versão do algoritmo, ids, áudio e artefatos,
+  então reruns não tocam no arquivo nem no doc quando nada mudou.

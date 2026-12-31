@@ -1,0 +1,207 @@
+{
+  "model": "elevenlabs/scribe-v2",
+  "audioSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "params": {
+    "language": "pt",
+    "diarize": true,
+    "keyterms": []
+  },
+  "language": "pt",
+  "durationS": 20,
+  "chunks": [
+    {
+      "index": 0,
+      "startS": 0,
+      "endS": 12,
+      "overlapS": 6,
+      "text": "Bom dia. Oi, Marcelo. Fim do primeiro trecho.",
+      "segments": [
+        {
+          "startS": 0.05,
+          "endS": 2.05,
+          "text": "Bom dia.",
+          "speaker": 1
+        },
+        {
+          "startS": 2.25,
+          "endS": 5.05,
+          "text": "Oi, Marcelo.",
+          "speaker": 0
+        },
+        {
+          "startS": 10.05,
+          "endS": 11.55,
+          "text": "Fim do primeiro trecho.",
+          "speaker": 1
+        }
+      ],
+      "words": [
+        {
+          "word": "Bom",
+          "startS": 0.05,
+          "endS": 0.45,
+          "speaker": 1
+        },
+        {
+          "word": "dia.",
+          "startS": 0.45,
+          "endS": 0.85,
+          "speaker": 1
+        },
+        {
+          "word": "Oi,",
+          "startS": 2.25,
+          "endS": 2.55,
+          "speaker": 0
+        },
+        {
+          "word": "Marcelo.",
+          "startS": 2.65,
+          "endS": 3.25,
+          "speaker": 0
+        },
+        {
+          "word": "Fim",
+          "startS": 10.05,
+          "endS": 10.45,
+          "speaker": 1
+        },
+        {
+          "word": "do",
+          "startS": 10.45,
+          "endS": 10.65,
+          "speaker": 1
+        },
+        {
+          "word": "primeiro",
+          "startS": 10.65,
+          "endS": 11.05,
+          "speaker": 1
+        },
+        {
+          "word": "trecho.",
+          "startS": 11.05,
+          "endS": 11.55,
+          "speaker": 1
+        }
+      ],
+      "speakerLabels": [
+        0,
+        1
+      ],
+      "usage": {
+        "seconds": 12,
+        "costUsd": 0.002
+      },
+      "generationId": "gen-scribe-0"
+    },
+    {
+      "index": 1,
+      "startS": 6,
+      "endS": 20,
+      "overlapS": 6,
+      "text": "Oi, Marcelo. Fim do primeiro trecho. Continuacao do teste. Tchau.",
+      "segments": [
+        {
+          "startS": 6.05,
+          "endS": 8.05,
+          "text": "Oi, Marcelo.",
+          "speaker": 0
+        },
+        {
+          "startS": 10.05,
+          "endS": 11.55,
+          "text": "Fim do primeiro trecho.",
+          "speaker": 1
+        },
+        {
+          "startS": 12.05,
+          "endS": 13.55,
+          "text": "Continuacao do teste.",
+          "speaker": 1
+        },
+        {
+          "startS": 14.55,
+          "endS": 17.05,
+          "text": "Tchau.",
+          "speaker": 0
+        }
+      ],
+      "words": [
+        {
+          "word": "Oi,",
+          "startS": 6.05,
+          "endS": 6.35,
+          "speaker": 0
+        },
+        {
+          "word": "Marcelo.",
+          "startS": 6.45,
+          "endS": 7.05,
+          "speaker": 0
+        },
+        {
+          "word": "Fim",
+          "startS": 10.05,
+          "endS": 10.45,
+          "speaker": 1
+        },
+        {
+          "word": "do",
+          "startS": 10.45,
+          "endS": 10.65,
+          "speaker": 1
+        },
+        {
+          "word": "primeiro",
+          "startS": 10.65,
+          "endS": 11.05,
+          "speaker": 1
+        },
+        {
+          "word": "trecho.",
+          "startS": 11.05,
+          "endS": 11.55,
+          "speaker": 1
+        },
+        {
+          "word": "Continuacao",
+          "startS": 12.05,
+          "endS": 12.65,
+          "speaker": 1
+        },
+        {
+          "word": "do",
+          "startS": 12.75,
+          "endS": 12.95,
+          "speaker": 1
+        },
+        {
+          "word": "teste.",
+          "startS": 13.05,
+          "endS": 13.55,
+          "speaker": 1
+        },
+        {
+          "word": "Tchau.",
+          "startS": 14.55,
+          "endS": 15.05,
+          "speaker": 0
+        }
+      ],
+      "speakerLabels": [
+        0,
+        1
+      ],
+      "usage": {
+        "seconds": 14,
+        "costUsd": 0.002
+      },
+      "generationId": "gen-scribe-1"
+    }
+  ],
+  "usage": {
+    "seconds": 26,
+    "costUsd": 0.004
+  }
+}
