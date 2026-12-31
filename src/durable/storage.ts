@@ -20,10 +20,16 @@ import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite
 import type { MinutesConfig } from "../config.js";
 import { UserError } from "../errors.js";
 import { PipelineTask } from "./pipeline-task.js";
+import { TranscribeModelTask } from "./tasks.js";
 
 export const MinutesExtension = defineExtension({
   name: "minutes",
   tasks: [PipelineTask],
+});
+
+export const TranscribeExtension = defineExtension({
+  name: "minutes.transcribe",
+  tasks: [TranscribeModelTask],
 });
 
 function isProcessAlive(pid: number): boolean {
@@ -104,6 +110,7 @@ export interface OpenHarnessOptions {
   readOnly?: boolean;
   now?: () => number;
   onReport?: (report: Report) => void;
+  taskMode?: "pipeline" | "transcribe";
 }
 
 export interface OpenedHarness {
@@ -126,7 +133,7 @@ export async function openMinutesHarness(
     storage = await openNodeSqliteStorage(config.dbPath);
     const models = createModels();
     const registry = createRegistry();
-    registry.install(MinutesExtension);
+    registry.install(options.taskMode === "transcribe" ? TranscribeExtension : MinutesExtension);
     const harness = await Harness.open(
       storage,
       {

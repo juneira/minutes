@@ -5,9 +5,9 @@ consolidadas e nomeadas, usando **OpenRouter** (STT + agentes de chat),
 **`@earendil-works/pi-durable` + SQLite** para orquestração durável e
 **embeddings de voz locais** para reconhecer pessoas entre reuniões.
 
-> **Status atual**: Fase 2 concluída (`minutes prepare` + manifest/chunks).
-> Próxima etapa: Fase 3 (transcrição nos 3 modelos via OpenRouter). Veja
-> [`docs/PLAN.md`](docs/PLAN.md).
+> **Status atual**: Fase 3 concluída (`minutes transcribe` com 3 modelos,
+> cache e modo `--fake`). Próxima etapa: Fase 4 (alinhamento determinístico).
+> Veja [`docs/PLAN.md`](docs/PLAN.md).
 
 ## O que o sistema faz
 

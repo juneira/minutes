@@ -29,6 +29,7 @@ export type MeetingDoc = {
   };
   status: MeetingStatus;
   preparedAt?: string;
+  warnings?: string[];
   error?: { phase: string; message: string; at: string };
   chunkPlan: {
     overlapS: number;

@@ -13,6 +13,7 @@ import {
   type MeetingRecord,
 } from "./ingest.js";
 import { prepareMeeting, readManifest } from "./prepare.js";
+import { transcribeMeeting } from "./transcribe.js";
 
 const VERSION = "0.1.0";
 
@@ -34,6 +35,7 @@ Comandos disponíveis:
   doctor [--json]                              Diagnóstico do ambiente
   ingest <audio> [--date YYYY-MM-DD]           Ingere um áudio (idempotente)
   prepare <meetingId> [--force]                Normaliza e planeja chunks
+  transcribe <meetingId> [--models a,b] [--fake]  Transcreve nos modelos STT
   status [meetingId] [--json]                  Lista status/fase/custo
   show <meetingId> [--format json|manifest]    Exibe o MeetingDoc/artefatos
 
@@ -46,6 +48,7 @@ Exemplos:
   npm run minutes -- doctor --json
   npm run minutes -- ingest ./reuniao.mp3 --date 2026-12-30
   npm run minutes -- prepare 2026_12_30_a1b2c3d4
+  npm run minutes -- transcribe 2026_12_30_a1b2c3d4 --fake
   npm run minutes -- status --json
   npm run minutes -- show 2026_12_30_a1b2c3d4 --format manifest`;
 
@@ -193,6 +196,67 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         );
       }
       return 0;
+    }
+
+    if (command === "transcribe") {
+      let fake = false;
+      let meetingId: string | undefined;
+      let models: string[] | undefined;
+      for (let i = 0; i < rest.length; i += 1) {
+        const arg = rest[i]!;
+        if (arg === "--fake") {
+          fake = true;
+        } else if (arg === "--models") {
+          const value = rest[i + 1];
+          if (!value || value.startsWith("--")) {
+            err("Opção --models exige uma lista separada por vírgulas.");
+            return 2;
+          }
+          models = value.split(",").map((item) => item.trim()).filter(Boolean);
+          i += 1;
+        } else if (arg.startsWith("--models=")) {
+          models = arg
+            .slice("--models=".length)
+            .split(",")
+            .map((item) => item.trim())
+            .filter(Boolean);
+        } else if (arg.startsWith("-")) {
+          err(`Opção desconhecida para transcribe: ${arg}`);
+          return 2;
+        } else if (!meetingId) {
+          meetingId = arg;
+        } else {
+          err(`Argumento inesperado para transcribe: ${arg}`);
+          return 2;
+        }
+      }
+      if (!meetingId) {
+        err("Uso: minutes transcribe <meetingId> [--models a,b,c] [--fake]");
+        return 2;
+      }
+      const config = loadLocalConfig();
+      const result = await transcribeMeeting(config, meetingId, {
+        fake,
+        ...(models ? { models } : {}),
+        ...(env.MINUTES_STT_FIXTURES_DIR ? { fixturesDir: env.MINUTES_STT_FIXTURES_DIR } : {}),
+      });
+      out(
+        `Reunião ${result.meetingId}: ${result.status}${result.degraded ? " (degradado)" : ""}`,
+      );
+      for (const [modelId, summary] of Object.entries(result.models)) {
+        const detail = summary.artifact
+          ? ` -> ${summary.artifact}`
+          : summary.error
+            ? ` (${summary.error})`
+            : "";
+        const cost = summary.usage ? ` [${formatCost(summary.usage.costUsd)}]` : "";
+        out(`  ${modelId}: ${summary.status}${detail}${cost}`);
+      }
+      out(`Custo total: ${formatCost(result.costUsd)}`);
+      for (const warning of result.warnings) {
+        err(`[aviso] ${warning}`);
+      }
+      return result.status === "failed" ? 1 : 0;
     }
 
     if (command === "status") {

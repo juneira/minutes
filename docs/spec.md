@@ -130,6 +130,7 @@ minutes/
 │       ├── derived/
 │       │   ├── manifest.json                # hash, probe, plano de chunks
 │       │   ├── chunks/chunk_000.mp3 ...
+│       │   ├── transcribe-cache/<modelo>/   # cache por chunk (tmp + rename)
 │       │   ├── speakers/clips/clip_<hash>.mp3
 │       │   ├── speakers/clips/clip_<hash>.<model>.json
 │       │   ├── speakers/embeddings.json     # embedding por turno/segmento
@@ -227,6 +228,7 @@ type MeetingDoc = {
     | "merging" | "identifying" | "replacing"
     | "done" | "failed" | "needs_review";
   preparedAt?: string;               // ISO do último prepare concluído
+  warnings?: string[];               // avisos da reunião (ex.: modelo STT degradado)
   error?: { phase: string; message: string; at: string };
   chunkPlan: {
     overlapS: number;
