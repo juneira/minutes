@@ -132,5 +132,25 @@ export function runDoctor(config: MinutesConfig, options: DoctorOptions = {}): D
   checks.push(checkWritableDirectory(config.personsDir, "persons_dir"));
   checks.push(checkSqlitePath(config.dbPath));
 
+  if (config.voiceprintMode === "off") {
+    checks.push({
+      name: "embedding_model",
+      ok: true,
+      detail: "MINUTES_VOICEPRINT_MODE=off (embeddings locais desativados)",
+    });
+  } else if (existsSync(config.embeddingModelPath)) {
+    checks.push({
+      name: "embedding_model",
+      ok: true,
+      detail: `${config.embeddingModelPath} (modelo local encontrado)`,
+    });
+  } else {
+    checks.push({
+      name: "embedding_model",
+      ok: true,
+      detail: `aviso: modelo não encontrado em ${config.embeddingModelPath}; link usará fallback sem biometria`,
+    });
+  }
+
   return { ok: checks.every((check) => check.ok), checks };
 }

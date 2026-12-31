@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -41,6 +41,7 @@ describe("doctor", () => {
       "meetings_dir",
       "persons_dir",
       "db",
+      "embedding_model",
     ]);
     expect(report.checks.every((check) => check.ok)).toBe(true);
     expect(existsSync(config.meetingsDir)).toBe(true);
@@ -64,6 +65,41 @@ describe("doctor", () => {
     const keyCheck = report.checks.find((check) => check.name === "openrouter_api_key");
     expect(keyCheck?.ok).toBe(false);
     expect(keyCheck?.detail).toContain("OPENROUTER_API_KEY");
+  });
+
+  it("reports embedding model status according to mode and file presence", () => {
+    const cwd = makeProject();
+    const offConfig = loadConfig({
+      env: { OPENROUTER_API_KEY: "sk-or-test", MINUTES_VOICEPRINT_MODE: "off" },
+      cwd,
+    });
+    const offReport = runDoctor(offConfig, {
+      nodeVersion: "v24.22.3",
+      probeCommand: okProbe,
+    });
+    const offCheck = offReport.checks.find((check) => check.name === "embedding_model");
+    expect(offCheck?.ok).toBe(true);
+    expect(offCheck?.detail).toContain("off");
+
+    const onConfig = loadConfig({ env: { OPENROUTER_API_KEY: "sk-or-test" }, cwd });
+    const missingReport = runDoctor(onConfig, {
+      nodeVersion: "v24.22.3",
+      probeCommand: okProbe,
+    });
+    const missingCheck = missingReport.checks.find((check) => check.name === "embedding_model");
+    expect(missingCheck?.ok).toBe(true);
+    expect(missingCheck?.detail).toContain("aviso");
+
+    const modelPath = join(cwd, "models", "ecapa-tdnn.onnx");
+    mkdirSync(join(cwd, "models"), { recursive: true });
+    writeFileSync(modelPath, "fake-model");
+    const presentReport = runDoctor(onConfig, {
+      nodeVersion: "v24.22.3",
+      probeCommand: okProbe,
+    });
+    const presentCheck = presentReport.checks.find((check) => check.name === "embedding_model");
+    expect(presentCheck?.ok).toBe(true);
+    expect(presentCheck?.detail).toContain(modelPath);
   });
 
   it("reports unsupported Node and missing ffmpeg/ffprobe", () => {

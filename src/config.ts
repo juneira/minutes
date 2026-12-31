@@ -30,6 +30,7 @@ export interface MinutesConfig {
   maxRetries: number;
   voiceprintMode: VoiceprintMode;
   embeddingModel: string;
+  embeddingModelPath: string;
   embeddingDim: number;
   embeddingMinTurnS: number;
   voiceprintMatchHigh: number;
@@ -186,6 +187,11 @@ export function loadConfig(options: LoadConfigOptions = {}): MinutesConfig {
     maxRetries: readInt("MINUTES_MAX_RETRIES", 3, 0),
     voiceprintMode: voiceprintModeRaw,
     embeddingModel: get("MINUTES_EMBEDDING_MODEL", "ecapa-tdnn").trim() || "ecapa-tdnn",
+    embeddingModelPath: resolve(
+      cwd,
+      get("MINUTES_EMBEDDING_MODEL_PATH", "models/ecapa-tdnn.onnx").trim() ||
+        "models/ecapa-tdnn.onnx",
+    ),
     embeddingDim: readInt("MINUTES_EMBEDDING_DIM", 192, 1),
     embeddingMinTurnS: readNumber("MINUTES_EMBEDDING_MIN_TURN_S", 1.5, 0),
     voiceprintMatchHigh: readNumber("MINUTES_VOICEPRINT_MATCH_HIGH", 0.75, 0, 1),
@@ -195,4 +201,8 @@ export function loadConfig(options: LoadConfigOptions = {}): MinutesConfig {
     maxVoiceprintsPerPerson: readInt("MINUTES_MAX_VOICEPRINTS_PER_PERSON", 20, 1),
     autoCreatePersons: readBool("MINUTES_AUTO_CREATE_PERSONS", true),
   };
+}
+
+export function embeddingModelKey(model: string): string {
+  return model.includes(":") ? model : `${model}:1`;
 }

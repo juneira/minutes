@@ -1,8 +1,9 @@
 .env
 !.env.example
-node_modules/
-dist/
-data/
-meetings/
-persons/
+/node_modules/
+/dist/
+/data/
+/meetings/
+/persons/
+/models/
 *.log

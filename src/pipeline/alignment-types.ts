@@ -16,6 +16,7 @@ export interface AlignmentTurn {
   localLabels: Record<string, string>;
   speakerAgreement: boolean;
   candidates: Record<string, AlignmentCandidate>;
+  clusterId?: string;
   fallback?: boolean;
 }
 

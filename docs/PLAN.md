@@ -8,10 +8,10 @@ Plano incremental para construir o sistema descrito em [`spec.md`](spec.md) e
 
 | Campo | Valor |
 | --- | --- |
-| **Fase atual** | **Fase 5 — Vínculo global de falantes (embeddings, clusters e galeria)** |
+| **Fase atual** | **Fase 6 — Merge/consenso com `[não entendido]`** |
 | **Status** | ⬜ pendente |
-| **Último entregável testável** | Fase 4: `minutes align <id>` + `derived/alignment.json` e `show --format alignment` |
-| **Próximo passo** | executar a Fase 5 (`docs/plans/PHASE_5.md`) |
+| **Último entregável testável** | Fase 5: `minutes link <id>`, `persons list/show/enroll/forget` + `derived/speakers/*` |
+| **Próximo passo** | executar a Fase 6 (`docs/plans/PHASE_6.md`) |
 
 > **Ao concluir cada fase**, atualizar:
 > 1. este bloco “Estado atual” (fase e status);
@@ -54,7 +54,7 @@ Legenda de status: ⬜ pendente · 🟨 em andamento · ✅ concluída · ⛔ bl
 | **2** | Preparação de áudio: probe, normalização e plano de chunks | `minutes prepare <id>` + inspeção de `manifest.json`/`chunks/` | ✅ concluída | [PHASE_2.md](plans/PHASE_2.md) |
 | **3** | Transcrição nos 3 modelos via OpenRouter, com cache e degradação | `minutes transcribe <id>` (e `--fake`) + 3 arquivos em `transcriptions/` | ✅ concluída | [PHASE_3.md](plans/PHASE_3.md) |
 | **4** | Alinhamento determinístico: tempos globais, turnos e candidatos | `minutes align <id>` + `derived/alignment.json` | ✅ concluída | [PHASE_4.md](plans/PHASE_4.md) |
-| **5** | Vínculo global de falantes: embeddings locais, clusters e galeria `persons/` | `minutes link <id>`, `minutes persons list/show/enroll` | ⬜ pendente | [PHASE_5.md](plans/PHASE_5.md) |
+| **5** | Vínculo global de falantes: embeddings locais, clusters e galeria `persons/` | `minutes link <id>`, `minutes persons list/show/enroll` | ✅ concluída | [PHASE_5.md](plans/PHASE_5.md) |
 | **6** | Merge/consenso (pré-classificação + agente) com `[não entendido]` | `minutes merge <id>` + `transcript.merged.md`/`merge_report.json` | ⬜ pendente | [PHASE_6.md](plans/PHASE_6.md) |
 | **7** | Identificação verbal, cadastro automático em `persons/` e voiceprints | `minutes identify <id>`, `minutes speakers set/show` | ⬜ pendente | [PHASE_7.md](plans/PHASE_7.md) |
 | **8** | Substituição de rótulos, finalização e operação completa (run/retry/recuperação) | `minutes replace <id>`, `minutes run <id>`, `minutes ingest --wait` | ⬜ pendente | [PHASE_8.md](plans/PHASE_8.md) |

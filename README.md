@@ -5,9 +5,9 @@ consolidadas e nomeadas, usando **OpenRouter** (STT + agentes de chat),
 **`@earendil-works/pi-durable` + SQLite** para orquestração durável e
 **embeddings de voz locais** para reconhecer pessoas entre reuniões.
 
-> **Status atual**: Fase 4 concluída (`minutes align` + `alignment.json`).
-> Próxima etapa: Fase 5 (embeddings locais, clusters e galeria `persons/`). Veja
-> [`docs/PLAN.md`](docs/PLAN.md).
+> **Status atual**: Fase 5 concluída (`minutes link`, embeddings locais ONNX,
+> clusters/galeria e `minutes persons ...`). Próxima etapa: Fase 6 (merge e
+> consenso). Veja [`docs/PLAN.md`](docs/PLAN.md).
 
 ## O que o sistema faz
 

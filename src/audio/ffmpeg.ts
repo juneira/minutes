@@ -280,3 +280,53 @@ export function cutClip(
   }
   return probeAudio(outputPath);
 }
+
+/** Extract a mono 16 kHz float32 PCM segment from an audio file. */
+export function extractPcmFloat32(
+  inputPath: string,
+  startS: number,
+  endS: number,
+  sampleRate = 16000,
+): Float32Array {
+  const durationS = endS - startS;
+  if (!(durationS > 0)) {
+    throw new UserError(`Invalid audio segment: start=${startS}, end=${endS}`);
+  }
+  const result = spawnSync(
+    "ffmpeg",
+    [
+      "-v",
+      "error",
+      "-ss",
+      startS.toFixed(3),
+      "-t",
+      durationS.toFixed(3),
+      "-i",
+      inputPath,
+      "-vn",
+      "-f",
+      "f32le",
+      "-ac",
+      "1",
+      "-ar",
+      String(sampleRate),
+      "pipe:1",
+    ],
+    { encoding: "buffer", maxBuffer: 128 * 1024 * 1024 },
+  );
+  if (result.error) {
+    throw new UserError(`Failed to execute ffmpeg: ${result.error.message || String(result.error)}`);
+  }
+  if (result.status !== 0) {
+    const output = (result.stderr?.toString() ?? "").trim();
+    throw new UserError(
+      `ffmpeg PCM extraction exited with code ${result.status}${output ? `: ${output}` : ""}`,
+    );
+  }
+  const buffer = result.stdout as Buffer;
+  const copy = buffer.buffer.slice(
+    buffer.byteOffset,
+    buffer.byteOffset + buffer.byteLength,
+  );
+  return new Float32Array(copy);
+}

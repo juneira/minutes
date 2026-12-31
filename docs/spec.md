@@ -894,6 +894,7 @@ MINUTES_MAX_RETRIES=3
 # Identificação global de falantes (embeddings locais)
 MINUTES_VOICEPRINT_MODE=on               # on | off (fallback sem biometria)
 MINUTES_EMBEDDING_MODEL=ecapa-tdnn       # + versão no voiceprints.json (ex.: ecapa-tdnn:1)
+MINUTES_EMBEDDING_MODEL_PATH=models/ecapa-tdnn.onnx  # modelo ONNX local (gitignored)
 MINUTES_EMBEDDING_DIM=192
 MINUTES_EMBEDDING_MIN_TURN_S=1.5
 MINUTES_VOICEPRINT_MATCH_HIGH=0.75       # match auto da galeria
