@@ -879,7 +879,7 @@ MINUTES_PERSONS_DIR=persons
 MINUTES_LANGUAGE=pt                      # vazio => detecção automática
 MINUTES_STT_MODELS=microsoft/mai-transcribe-2,elevenlabs/scribe-v2
 MINUTES_CHAT_MODEL_MERGE=deepseek/deepseek-v4.1-flash-1214  # validado no catálogo pi-ai
-MINUTES_CHAT_MODEL_IDENTIFY=<modelo-openrouter-validado>
+MINUTES_CHAT_MODEL_IDENTIFY=deepseek/deepseek-v4.1-flash-1214  # validado no catálogo pi-ai
 MINUTES_CHAT_MODEL_REPLACE=<modelo-openrouter-validado>
 MINUTES_CHUNK_MAX_S=90
 MINUTES_CHUNK_MIN_S=60

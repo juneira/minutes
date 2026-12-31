@@ -178,7 +178,8 @@ export function loadConfig(options: LoadConfigOptions = {}): MinutesConfig {
     sttModels,
     chatModelMerge:
       get("MINUTES_CHAT_MODEL_MERGE", "deepseek/deepseek-v4.1-flash-1214").trim(),
-    chatModelIdentify: get("MINUTES_CHAT_MODEL_IDENTIFY").trim(),
+    chatModelIdentify:
+      get("MINUTES_CHAT_MODEL_IDENTIFY", "deepseek/deepseek-v4.1-flash-1214").trim(),
     chatModelReplace: get("MINUTES_CHAT_MODEL_REPLACE").trim(),
     chunkMaxS,
     chunkMinS,

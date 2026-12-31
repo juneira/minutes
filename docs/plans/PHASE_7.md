@@ -1,6 +1,6 @@
 # Fase 7 — Identificação verbal, cadastro de pessoas e voiceprints
 
-- **Status**: ⬜ pendente (não iniciada)
+- **Status**: ✅ concluída
 - **Depende de**: Fase 6 (merged) e Fase 5 (clusters/galeria)
 - **Referências**: `docs/spec.md` §3.1, §4.3, §4.5, §5.6, §6;
   `architecture.md` §5, §9, §12
@@ -103,34 +103,101 @@ npm test
 
 ## Critérios de aceite
 
-- [ ] `identify --fake` roda offline e gera `speaker_map.json` válido.
-- [ ] Cluster com `gallery_match auto` é nomeado sem exigir apresentação nem
+- [x] `identify --fake` roda offline e gera `speaker_map.json` válido.
+- [x] Cluster com `gallery_match auto` é nomeado sem exigir apresentação nem
       corte de clipe; evidência `voiceprint_gallery` registrada.
-- [ ] Pessoa nova com evidência forte: pasta criada em `persons/` com
+- [x] Pessoa nova com evidência forte: pasta criada em `persons/` com
       `person.json` (`createdBy: "auto"`, `sourceMeetingId`) e
       `voiceprints.json` com ≥ 1 sample e centróide.
-- [ ] Reunião seguinte com a mesma voz (sem apresentação) recebe o nome via
-      `voiceprint` (teste com fixtures de áudio/embeddings controlados).
-- [ ] Nome normalizado que colide com pasta/alias existente **não** cria pasta
+- [x] Reunião seguinte com a mesma voz (sem apresentação) recebe o nome via
+      `voiceprint` (testes com fixtures controlados; validação real em
+      `test_meeting_2` com Marcelo/Ana).
+- [x] Nome normalizado que colide com pasta/alias existente **não** cria pasta
       duplicada.
-- [ ] Pessoa existente sem voiceprint ganha galeria; com voiceprint compatível
+- [x] Pessoa existente sem voiceprint ganha galeria; com voiceprint compatível
       ganha sample; com voz divergente (provável homônimo) não anexa e marca
       conflito/`needs_review`.
-- [ ] Evidência fraca/ambígua não cria pessoa; mantém `[Person N]` e preenche
+- [x] Evidência fraca/ambígua não cria pessoa; mantém `[Person N]` e preenche
       `unmatchedNames`.
-- [ ] Rerun de `identify` não duplica samples/pastas nem reenvia clipes em
+- [x] Rerun de `identify` não duplica samples/pastas nem reenvia clipes em
       cache.
-- [ ] `speakers set` funciona e, por default, cadastra voiceprint do cluster
+- [x] `speakers set` funciona e, por default, cadastra voiceprint do cluster
       (respeitando `--no-enroll`).
-- [ ] Agente nunca recebe vetores de embedding; só IDs/scores/transcript.
-- [ ] `npm test` passa offline.
+- [x] Agente nunca recebe vetores de embedding; só IDs/scores/transcript.
+- [x] `npm test` passa offline (124 testes).
 
 ## O que foi entregue
 
-> Preencher ao concluir a fase. **Atualmente: nada — fase não iniciada.**
+- `src/speakers/speaker-map.ts`: tipos `speaker_map.json` (spec §4.3),
+  validação de schema, parse de linhas `[HH:MM:SS] [Person N]: texto` e
+  timestamps.
+- `src/speakers/clips.ts`: `cutClipForMeeting` (clip determinístico
+  `clip_<hash>`, cache `derived/speakers/clips/`, `clips.json`, limite 60 s,
+  ffmpeg MP3 48k) e `transcribeClipForMeeting` (STT OpenRouter default Scribe
+  v2 com `keyterms`, cache `clip_<hash>.<modelo>.json` por `(clipSha, model,
+  params)`, leitura de `usage.cost`/`generationId`).
+- `src/agents/identify.ts` + `src/prompts/identify.v1.md`: extensão
+  `minutes.identify` com ferramentas `get_speaker_clusters` (sem vetores),
+  `list_persons`, `search_transcript`, `cut_clip`, `transcribe_clip`,
+  `create_person` (guardrails de evidência forte e nome completo ≥ 2 palavras),
+  `enroll_voiceprint` (source `cluster_enrollment`, idempotente) e
+  `save_speaker_map` (validação de schema/duplicatas, escrita atômica).
+- `src/identify.ts`: `identifyMeeting` com:
+  - entradas `auto` da galeria preservadas com evidência `voiceprint_gallery`;
+  - modo `--fake`: heurística lexical offline de apresentações
+    (“meu nome é…”, “me chamo…”, “eu sou…”, “aqui é…”), criação de clipe de
+    evidência, criação automática de pessoa completa, enrollment e conflitos;
+  - modo real: agente `MINUTES_CHAT_MODEL_IDENTIFY` em conversa-filha com
+    ownership da pipeline, prompt/tools, agente nunca recebe vetores;
+  - detecção de colisão por pasta/alias sem duplicar; pessoa sem voiceprint
+    ganha galeria; pessoa com voiceprint compatível ganha sample; voz divergente
+    (provável homônimo) não anexa sample e marca `needs_review`/nota;
+    evidência fraca/ambígua mantém `[Person N]` e preenche `unmatchedNames`;
+  - re-match determinístico dos clusters restantes contra a galeria atualizada;
+  - atualização de `MeetingDoc.speakerMap`/status `replacing`/`needs_review`,
+    custo (STT + merge agent + identify agent) e idempotência por `inputHash`
+    (com versão do prompt/modo/modelo).
+  - `setSpeakerInMeeting` para revisão humana (`speakers set`, `--no-enroll`).
+- `src/persons/enroll.ts`: opções `source`/`turnIds` reutilizadas pelo agente e
+  pelo `speakers set`.
+- `src/cli.ts`: `identify <meetingId> [--fake]`, `speakers list <meetingId>
+  [--json]`, `speakers set <meetingId> "Person N" <Pasta> [--no-enroll]`,
+  `show <meetingId> --format speakers [--json]`.
+- `src/config.ts`, `.env.example`, `src/doctor.ts`: default
+  `MINUTES_CHAT_MODEL_IDENTIFY=deepseek/deepseek-v4.1-flash-1214` e check
+  `chat_model_identify` no catálogo OpenRouter.
+- `package.json`: build copia `src/prompts` para `dist/prompts` de forma limpa.
+- Testes: `test/identify.test.ts` (124 testes no total) cobrindo auto
+  voiceprint, criação/enrollment novo, evidência fraca, colisão/alias,
+  homônimo, pessoa compatível, clipes/STT cache, tools/guardrails, CLI
+  identify/speakers/show e `--no-enroll`.
+- Validado no áudio real `test_meeting_2`: `identify` real (sem precisar de
+  agente pois ambos clusters eram `auto`) criou `speaker_map.json` com
+  Marcelo/Ana `matchedBy=voiceprint`, sem clipes; status `replacing`.
+- Validado também o agente real DeepSeek de identify em reunião sintética sem
+  evidência verbal: ele chamou `get_speaker_clusters`/`search_transcript`/
+  `save_speaker_map` e manteve o cluster como não identificado com notas
+  auditadas.
 
 ## O que aprendemos
 
-> Preencher ao concluir a fase (incluir: qualidade das âncoras verbais, taxa de
-> acerto de criação automática, casos de homônimo, ajustes de prompt/keyterms).
-> **Atualmente: nada — fase não iniciada.**
+- O caminho `auto` da galeria deve ser **totalmente determinístico no host**;
+  o agente de identify só recebe clusters `gray`/`none` e nunca vetores. No
+  `test_meeting_2`, Marcelo e Ana já resolveram por `voiceprint` e o agente nem
+  precisou rodar.
+- Para `--fake` offline, uma heurística lexical de apresentações + criação
+  determinística de clipes permite exercitar todo o fluxo (criar pessoa,
+  enrollment, colisão, homônimo, evidência fraca) sem LLM nem STT.
+- Homônimo é detectado comparando o centróide/vetores do cluster contra a
+  galeria da pessoa existente: se score < `MINUTES_VOICEPRINT_MATCH_GRAY`, não
+  anexa sample, mantém `personFolder: null`, adiciona nota/`unmatchedNames` e
+  marca `needs_review`.
+- `create_person` tem guardrail duplo: exige evidência com citação e nome
+  completo (≥ 2 palavras) para criação automática; nome existente/alias apenas
+  reutiliza a pasta.
+- Decisões de identify são cacheadas por `inputHash` (alignment + clusters +
+  transcript + modo/modelo + `identify.v1`), então rerun não recria pastas,
+  não duplica samples e não regrava clipes.
+- O build precisou limpar/copiar `dist/prompts` (`rm -rf` antes de `cp -R`);
+  sem isso, prompts novos (identify) ficavam aninhados em `dist/prompts/prompts`
+  e o CLI compilado não os encontrava.

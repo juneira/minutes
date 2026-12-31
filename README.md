@@ -5,9 +5,9 @@ consolidadas e nomeadas, usando **OpenRouter** (STT + agentes de chat),
 **`@earendil-works/pi-durable` + SQLite** para orquestração durável e
 **embeddings de voz locais** para reconhecer pessoas entre reuniões.
 
-> **Status atual**: Fase 6 concluída (`minutes merge` com consenso
-> determinístico + agente, `transcript.merged.md` e `merge_report.json`).
-> Próxima etapa: Fase 7 (identificação e cadastro em `persons/`). Veja
+> **Status atual**: Fase 7 concluída (`minutes identify`, `speaker_map.json`,
+> clipes/STT com keyterms, cadastro automático em `persons/` e `speakers
+> list/set`). Próxima etapa: Fase 8 (replace/finalize/run). Veja
 > [`docs/PLAN.md`](docs/PLAN.md).
 
 ## O que o sistema faz

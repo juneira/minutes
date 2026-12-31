@@ -11,6 +11,7 @@ import {
   voiceprintsPath,
   writeVoiceprintsFile,
   type EmbeddingRecordForSample,
+  type VoiceSampleSource,
 } from "./voiceprints.js";
 import { CLUSTERS_PATH } from "../link.js";
 import { EMBEDDINGS_PATH } from "../link.js";
@@ -19,6 +20,8 @@ export interface EnrollClusterOptions {
   meetingId: string;
   clusterId: string;
   person: string;
+  source?: VoiceSampleSource;
+  turnIds?: string[];
   now?: Date;
 }
 
@@ -91,9 +94,12 @@ export function enrollCluster(
       `Cluster not found in meeting ${options.meetingId}: ${options.clusterId}`,
     );
   }
-  const turnIds = new Set(cluster.turnIds ?? []);
-  const records = (embeddings.embeddings ?? []).filter((record) =>
-    turnIds.has(record.turnId),
+  const clusterTurnIds = new Set(cluster.turnIds ?? []);
+  const allowedTurnIds = options.turnIds ? new Set(options.turnIds) : undefined;
+  const records = (embeddings.embeddings ?? []).filter(
+    (record) =>
+      clusterTurnIds.has(record.turnId) &&
+      (allowedTurnIds === undefined || allowedTurnIds.has(record.turnId)),
   );
   if (records.length === 0) {
     throw new UserError(
@@ -112,7 +118,11 @@ export function enrollCluster(
       `Incompatible voiceprints for ${person.folder}: existing ${existing.model}/${existing.dim}, configured ${model}/${dim}.`,
     );
   }
-  const samples = buildVoiceSamples(options.meetingId, records, "manual");
+  const samples = buildVoiceSamples(
+    options.meetingId,
+    records,
+    options.source ?? "manual",
+  );
   const updated = addVoiceSamples(existing, {
     model,
     dim,

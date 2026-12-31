@@ -129,6 +129,23 @@ export function runDoctor(config: MinutesConfig, options: DoctorOptions = {}): D
       : "OPENROUTER_API_KEY ausente (defina em .env ou no ambiente)",
   });
 
+  if (!config.chatModelIdentify.trim()) {
+    checks.push({
+      name: "chat_model_identify",
+      ok: true,
+      detail: "MINUTES_CHAT_MODEL_IDENTIFY não configurado (obrigatório apenas no identify real)",
+    });
+  } else {
+    const validation = validateOpenRouterChatModel(config.chatModelIdentify);
+    checks.push({
+      name: "chat_model_identify",
+      ok: validation.ok,
+      detail: validation.ok
+        ? `${config.chatModelIdentify.trim()} (catálogo OpenRouter)`
+        : `modelo inválido: ${validation.reason ?? config.chatModelIdentify}`,
+    });
+  }
+
   if (!config.chatModelMerge.trim()) {
     checks.push({
       name: "chat_model_merge",

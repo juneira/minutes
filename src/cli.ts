@@ -24,6 +24,9 @@ import {
 } from "./persons/persons.js";
 import { enrollCluster } from "./persons/enroll.js";
 import { mergeMeeting } from "./merge.js";
+import { identifyMeeting, setSpeakerInMeeting } from "./identify.js";
+import { readSpeakerMapFile } from "./agents/identify.js";
+import { validateSpeakerMap } from "./speakers/speaker-map.js";
 
 const VERSION = "0.1.0";
 
@@ -49,6 +52,9 @@ Comandos disponíveis:
   align <meetingId>                            Gera turnos/candidatos em alignment.json
   link <meetingId> [--force]                   Embeddings locais, clusters e match da galeria
   merge <meetingId> [--fake]                   Consolida transcript.merged.md + merge_report.json
+  identify <meetingId> [--fake]                Identifica falantes e gera speaker_map.json
+  speakers list <meetingId> [--json]           Lista speakers/mapa da reunião
+  speakers set <meetingId> "Person N" <Pasta> [--no-enroll]  Revisão humana
   persons list [--json]                        Lista pessoas cadastradas
   persons show <Pasta> [--json]                Detalha pessoa/voiceprints (sem vetores)
   persons enroll <meetingId> <clusterId> <Pasta>  Cadastra cluster na pessoa
@@ -69,6 +75,8 @@ Exemplos:
   npm run minutes -- align 2026_12_30_a1b2c3d4
   npm run minutes -- link 2026_12_30_a1b2c3d4
   npm run minutes -- merge 2026_12_30_a1b2c3d4 --fake
+  npm run minutes -- identify 2026_12_30_a1b2c3d4 --fake
+  npm run minutes -- speakers list 2026_12_30_a1b2c3d4
   npm run minutes -- persons list
   npm run minutes -- status --json
   npm run minutes -- show 2026_12_30_a1b2c3d4 --format manifest`;
@@ -314,6 +322,133 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         err(`[aviso] ${warning}`);
       }
       return result.status === "failed" ? 1 : 0;
+    }
+
+    if (command === "identify") {
+      let fake = false;
+      let meetingId: string | undefined;
+      for (const arg of rest) {
+        if (arg === "--fake") {
+          fake = true;
+        } else if (arg.startsWith("-")) {
+          err(`Opção desconhecida para identify: ${arg}`);
+          return 2;
+        } else if (!meetingId) {
+          meetingId = arg;
+        } else {
+          err(`Argumento inesperado para identify: ${arg}`);
+          return 2;
+        }
+      }
+      if (!meetingId) {
+        err("Uso: minutes identify <meetingId> [--fake]");
+        return 2;
+      }
+      const config = loadLocalConfig();
+      const result = await identifyMeeting(config, meetingId, { fake });
+      const identified = result.speakerMap.speakers.filter((s) => s.personFolder).length;
+      out(
+        `Identify ${result.meetingId} (${result.mode}): ${identified}/${result.speakerMap.speakers.length} identificado(s), ` +
+          `${result.speakerMap.unmatchedNames.length} nome(s) não casado(s) -> ` +
+          `meetings/${result.doc.folder}/speaker_map.json`,
+      );
+      for (const speaker of result.speakerMap.speakers) {
+        out(
+          `  ${speaker.label} (${speaker.clusterId}): ` +
+            `${speaker.personFolder ?? "não identificado"} ` +
+            `matchedBy=${speaker.matchedBy} confidence=${speaker.confidence}`,
+        );
+      }
+      if (result.speakerMap.createdPersons.length > 0) {
+        out(`  createdPersons: ${result.speakerMap.createdPersons.join(", ")}`);
+      }
+      if (result.speakerMap.unmatchedNames.length > 0) {
+        out(`  unmatchedNames: ${result.speakerMap.unmatchedNames.join(", ")}`);
+      }
+      for (const warning of result.warnings) err(`[aviso] ${warning}`);
+      return 0;
+    }
+
+    if (command === "speakers") {
+      const [subcommand, ...subRest] = rest;
+      if (subcommand === "list") {
+        let json = false;
+        let meetingId: string | undefined;
+        for (const arg of subRest) {
+          if (arg === "--json") json = true;
+          else if (arg.startsWith("-")) {
+            err(`Opção desconhecida para speakers list: ${arg}`);
+            return 2;
+          } else if (!meetingId) meetingId = arg;
+          else {
+            err(`Argumento inesperado para speakers list: ${arg}`);
+            return 2;
+          }
+        }
+        if (!meetingId) {
+          err("Uso: minutes speakers list <meetingId> [--json]");
+          return 2;
+        }
+        const config = loadLocalConfig();
+        const meeting = await getMeeting(config, meetingId);
+        if (!meeting) throw new UserError(`Reunião não encontrada: ${meetingId}`);
+        const meetingDir = join(config.meetingsDir, meeting.doc.folder);
+        const map = readSpeakerMapFile(meetingDir);
+        if (!map) {
+          throw new UserError(
+            `Speaker map not found for meeting ${meetingId}; run "minutes identify ${meetingId}" first.`,
+          );
+        }
+        if (json) {
+          out(JSON.stringify(map, null, 2));
+        } else {
+          for (const speaker of map.speakers) {
+            out(
+              `${speaker.label} (${speaker.clusterId}): ` +
+                `${speaker.personFolder ?? "não identificado"} ` +
+                `displayName=${speaker.displayName ?? "-"} matchedBy=${speaker.matchedBy} ` +
+                `confidence=${speaker.confidence} evidence=${speaker.evidence.length}`,
+            );
+          }
+          if (map.unmatchedNames.length > 0) {
+            out(`unmatchedNames: ${map.unmatchedNames.join(", ")}`);
+          }
+          if (map.createdPersons.length > 0) {
+            out(`createdPersons: ${map.createdPersons.join(", ")}`);
+          }
+          for (const note of map.notes) out(`note: ${note}`);
+        }
+        return 0;
+      }
+      if (subcommand === "set") {
+        let noEnroll = false;
+        const args: string[] = [];
+        for (const arg of subRest) {
+          if (arg === "--no-enroll") noEnroll = true;
+          else if (arg.startsWith("-")) {
+            err(`Opção desconhecida para speakers set: ${arg}`);
+            return 2;
+          } else {
+            args.push(arg);
+          }
+        }
+        if (args.length !== 3) {
+          err('Uso: minutes speakers set <meetingId> "Person N" <Pasta> [--no-enroll]');
+          return 2;
+        }
+        const config = loadLocalConfig();
+        const result = await setSpeakerInMeeting(config, args[0]!, args[1]!, args[2]!, {
+          noEnroll,
+        });
+        out(
+          `${result.label} (${result.clusterId}) -> ${result.personFolder} ` +
+            `(${result.displayName}); samplesAdded=${result.samplesAdded} total=${result.totalSamples}`,
+        );
+        return 0;
+      }
+      err(`Subcomando desconhecido para speakers: ${subcommand ?? "(nenhum)"}`);
+      err("Use: minutes speakers list|set");
+      return 2;
     }
 
     if (command === "merge") {
@@ -653,7 +788,7 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         } else if (arg === "--format") {
           const value = rest[i + 1];
           if (!value || value.startsWith("--")) {
-            err("Opção --format exige um valor (summary, json, manifest, alignment, clusters ou merged).");
+            err("Opção --format exige um valor (summary, json, manifest, alignment, clusters, merged ou speakers).");
             return 2;
           }
           format = value;
@@ -680,10 +815,11 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         format !== "manifest" &&
         format !== "alignment" &&
         format !== "clusters" &&
-        format !== "merged"
+        format !== "merged" &&
+        format !== "speakers"
       ) {
         err(
-          `Formato inválido para show: "${format}". Use summary, json, manifest, alignment, clusters ou merged.`,
+          `Formato inválido para show: "${format}". Use summary, json, manifest, alignment, clusters, merged ou speakers.`,
         );
         return 2;
       }
@@ -733,6 +869,36 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
           out(JSON.stringify(JSON.parse(readFileSync(reportPath, "utf8")), null, 2));
         } else {
           out(readFileSync(mergedPath, "utf8").trimEnd());
+        }
+      } else if (format === "speakers") {
+        const meetingDir = join(config.meetingsDir, record.doc.folder);
+        const rawMap = readSpeakerMapFile(meetingDir);
+        if (!rawMap) {
+          throw new UserError(
+            `Speaker map not found for meeting ${meetingId}; run "minutes identify ${meetingId}" first.`,
+          );
+        }
+        const validated = validateSpeakerMap(rawMap);
+        if (!validated.ok || !validated.map) {
+          throw new UserError(`Invalid speaker_map.json: ${validated.errors.join("; ")}`);
+        }
+        if (asJson) {
+          out(JSON.stringify(validated.map, null, 2));
+        } else {
+          out(`meetingId: ${validated.map.meetingId}`);
+          for (const speaker of validated.map.speakers) {
+            out(
+              `  ${speaker.label} (${speaker.clusterId}): ` +
+                `${speaker.personFolder ?? "não identificado"} matchedBy=${speaker.matchedBy} ` +
+                `confidence=${speaker.confidence} evidence=${speaker.evidence.length}`,
+            );
+          }
+          if (validated.map.unmatchedNames.length > 0) {
+            out(`unmatchedNames: ${validated.map.unmatchedNames.join(", ")}`);
+          }
+          if (validated.map.createdPersons.length > 0) {
+            out(`createdPersons: ${validated.map.createdPersons.join(", ")}`);
+          }
         }
       } else if (format === "clusters") {
         const clustersPath = join(

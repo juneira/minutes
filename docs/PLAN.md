@@ -8,10 +8,10 @@ Plano incremental para construir o sistema descrito em [`spec.md`](spec.md) e
 
 | Campo | Valor |
 | --- | --- |
-| **Fase atual** | **Fase 7 — Identificação de falantes e cadastro em `persons/`** |
+| **Fase atual** | **Fase 8 — Substituição de rótulos, finalização e operação completa** |
 | **Status** | ⬜ pendente |
-| **Último entregável testável** | Fase 6: `minutes merge <id> [--fake]` + `transcript.merged.md`/`merge_report.json` |
-| **Próximo passo** | executar a Fase 7 (`docs/plans/PHASE_7.md`) |
+| **Último entregável testável** | Fase 7: `minutes identify <id> [--fake]`, `speakers list/set` + `speaker_map.json`/persons/voiceprints |
+| **Próximo passo** | executar a Fase 8 (`docs/plans/PHASE_8.md`) |
 
 > **Ao concluir cada fase**, atualizar:
 > 1. este bloco “Estado atual” (fase e status);
@@ -56,7 +56,7 @@ Legenda de status: ⬜ pendente · 🟨 em andamento · ✅ concluída · ⛔ bl
 | **4** | Alinhamento determinístico: tempos globais, turnos e candidatos | `minutes align <id>` + `derived/alignment.json` | ✅ concluída | [PHASE_4.md](plans/PHASE_4.md) |
 | **5** | Vínculo global de falantes: embeddings locais, clusters e galeria `persons/` | `minutes link <id>`, `minutes persons list/show/enroll` | ✅ concluída | [PHASE_5.md](plans/PHASE_5.md) |
 | **6** | Merge/consenso (pré-classificação + agente) com `[não entendido]` | `minutes merge <id>` + `transcript.merged.md`/`merge_report.json` | ✅ concluída | [PHASE_6.md](plans/PHASE_6.md) |
-| **7** | Identificação verbal, cadastro automático em `persons/` e voiceprints | `minutes identify <id>`, `minutes speakers set/show` | ⬜ pendente | [PHASE_7.md](plans/PHASE_7.md) |
+| **7** | Identificação verbal, cadastro automático em `persons/` e voiceprints | `minutes identify <id>`, `minutes speakers set/show` | ✅ concluída | [PHASE_7.md](plans/PHASE_7.md) |
 | **8** | Substituição de rótulos, finalização e operação completa (run/retry/recuperação) | `minutes replace <id>`, `minutes run <id>`, `minutes ingest --wait` | ⬜ pendente | [PHASE_8.md](plans/PHASE_8.md) |
 
 ## Ordem e dependências

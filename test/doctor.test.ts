@@ -38,6 +38,7 @@ describe("doctor", () => {
       "ffmpeg",
       "ffprobe",
       "openrouter_api_key",
+      "chat_model_identify",
       "chat_model_merge",
       "meetings_dir",
       "persons_dir",
