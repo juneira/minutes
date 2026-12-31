@@ -3,7 +3,7 @@ import { createReadStream, existsSync, mkdirSync, renameSync, unlinkSync, writeF
 import { dirname, extname, join, relative } from "node:path";
 import { UserError } from "./errors.js";
 
-export const SUPPORTED_AUDIO_FORMATS = ["mp3", "wav", "m4a", "ogg", "webm", "flac", "aac"] as const;
+export const SUPPORTED_AUDIO_FORMATS = ["mp3", "wav", "m4a", "mp4", "ogg", "webm", "flac", "aac"] as const;
 export type AudioFormat = (typeof SUPPORTED_AUDIO_FORMATS)[number];
 
 export function formatFromPath(path: string): AudioFormat | null {

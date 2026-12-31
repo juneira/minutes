@@ -1,6 +1,6 @@
 # Fase 2 — Preparação de áudio e plano de chunks
 
-- **Status**: ⬜ pendente (não iniciada)
+- **Status**: ✅ concluída
 - **Depende de**: Fase 1
 - **Referências**: `docs/spec.md` §4.2, §5.1; `architecture.md` §2, §4
 
@@ -66,21 +66,67 @@ npm test
 
 ## Critérios de aceite
 
-- [ ] `prepare` roda sem rede e sem `OPENROUTER_API_KEY`.
-- [ ] `manifest.json` contém probe, hash, parâmetros e chunks com tempos
+- [x] `prepare` roda sem rede e sem `OPENROUTER_API_KEY`.
+- [x] `manifest.json` contém probe, hash, parâmetros e chunks com tempos
       coerentes com a duração real.
-- [ ] Áudio curto gera 1 chunk; áudio > 100 s gera ≥ 2 chunks com overlap de
+- [x] Áudio curto gera 1 chunk; áudio > 100 s gera ≥ 2 chunks com overlap de
       6 s e duração dentro dos limites configurados.
-- [ ] Todos os `chunk_NNN.mp3` existem, são reproduzíveis (ffprobe lê duração
+- [x] Todos os `chunk_NNN.mp3` existem, são reproduzíveis (ffprobe lê duração
       > 0) e têm offsets corretos no manifest.
-- [ ] Rerun é idempotente (e `--force` refaz).
-- [ ] `MeetingDoc` atualizado com o plano (visível em `show --format json`).
-- [ ] `npm test` passa (incluindo geração/uso de áudio sintético offline).
+- [x] Rerun é idempotente (e `--force` refaz).
+- [x] `MeetingDoc` atualizado com o plano (visível em `show --format json`).
+- [x] `npm test` passa (46 testes, incluindo áudio sintético offline).
 
 ## O que foi entregue
 
-> Preencher ao concluir a fase. **Atualmente: nada — fase não iniciada.**
+- `src/audio/chunk-plan.ts` e `src/paths.ts`: suporte a áudio `.mp4`
+  (container MP4/M4A com AAC, ex. `test/fixtures/test_meeting_1.mp4`) além de
+  mp3/wav/m4a/ogg/webm/flac/aac.
+- `src/audio/ffmpeg.ts`: `probeAudio` (ffprobe JSON), `normalizeAudio`
+  (mono, 16 kHz, MP3 64 kbps, tmp + rename), `detectSilences`
+  (`silencedetect`, default `-35 dB` / `0.5 s`), `cutClip` (corte com padding
+  opcional, valida `0 <= start < end <= duration`) e limpeza de temporários.
+- `src/audio/chunk-plan.ts`: `planChunks` determinístico com janela
+  `[minS, maxS]`, escolha do silêncio mais próximo do limite máximo, overlap
+  fixo, limite de payload base64 e fallback de 1 chunk para áudio curto.
+- `src/prepare.ts`: `prepareMeeting`, `readManifest`, `PrepareManifest`, escrita
+  de `derived/audio.mp3`, `derived/chunks/chunk_NNN.mp3` e
+  `derived/manifest.json` (tmp + rename), limpeza de chunks obsoletos,
+  validação de hash/parâmetros para idempotência e atualização do `MeetingDoc`
+  (`status: transcribing`, `preparedAt`, `audio` e `chunkPlan`). Probe paths no
+  manifest são relativos para manter o arquivo determinístico/portável.
+- `src/durable/meeting-doc.ts`: adicionado `preparedAt?: string`.
+- `src/cli.ts`: comando `prepare <meetingId> [--force]` e
+  `show <meetingId> --format manifest`.
+- Testes: `test/chunk-plan.test.ts`, `test/audio.test.ts`,
+  `test/prepare.test.ts` e helper `test/helpers.ts` (46 testes no total),
+  cobrindo plano puro, geração/probe/normalização/silêncio/corte com `ffmpeg`,
+  idempotência, `--force`, reparo de chunk corrompido, áudio de 102 s e CLI.
+- Verificado via CLI no projeto temporário sem `OPENROUTER_API_KEY`: áudio de
+  10 s → `2026_12_30_a0e9eeda`, 1 chunk; rerun imprime "já está preparado" sem
+  reescrever; áudio de 150 s → `2026_12_30_8de7bbde`, 2 chunks
+  `[0,90]` e `[84,150.033]` com overlap de 6 s; `show --format manifest` e
+  `status --json` refletem o plano e o status `transcribing`.
 
 ## O que aprendemos
 
-> Preencher ao concluir a fase. **Atualmente: nada — fase não iniciada.**
+- O `ffprobe` do MP3 normalizado reporta duração ligeiramente maior que a
+  fonte (ex.: 10 s → 10.033 s) por causa do encoding; o plano usa a duração do
+  áudio normalizado e o `MeetingDoc.audio.durationS` passa a refletir esse valor
+  para manter tempos coerentes entre chunks e STT.
+- `silencedetect` devolve `silence_start`/`silence_end` no stderr do `ffmpeg`;
+  o parser ignora `silence_start` negativo e reconstrói intervalos a partir dos
+  pares.
+- Para cortes re-encodamos cada chunk (em vez de `-c copy`) para duração e
+  offsets mais previsíveis, mantendo mono/16 kHz/MP3 64 kbps.
+- No `cutClip`, validar a faixa original antes de aplicar `padS` evita aceitar
+  `start < 0` por causa do clamp em 0.
+- A idempotência valida manifest + SHA-256 do normalizado e de cada chunk +
+  parâmetros de config; se algo divergir, regenera. Sem `--force` um estado
+  válido não toca em arquivos (mtime preservado).
+- Teste com fixture real `test/fixtures/test_meeting_1.mp4` (21.55 s, AAC mono
+  48 kHz em container MP4): ingestão + prepare geraram 1 chunk de 21.579 s
+  (`estimatedBase64Bytes=231612`), manifest e doc coerentes. O fixture expôs
+  que durações não redondas podiam arredondar o `endS` 0,25 ms acima da duração
+  real; o plano agora usa `floor` em milissegundos e `cutClip` tolera até 2 ms
+  de arredondamento/clampa ao fim real.

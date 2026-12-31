@@ -216,7 +216,7 @@ type MeetingDoc = {
   audio: {
     path: string;                    // meetings/<id>/audio.<ext>
     sha256: string;
-    format: string;                  // mp3 | wav | m4a | ogg | webm | flac | aac
+    format: string;                  // mp3 | wav | m4a | mp4 | ogg | webm | flac | aac
     durationS: number;
     sizeBytes: number;
     channels?: number;
@@ -226,6 +226,7 @@ type MeetingDoc = {
     | "ingested" | "preparing" | "transcribing" | "aligning" | "linking"
     | "merging" | "identifying" | "replacing"
     | "done" | "failed" | "needs_review";
+  preparedAt?: string;               // ISO do último prepare concluído
   error?: { phase: string; message: string; at: string };
   chunkPlan: {
     overlapS: number;

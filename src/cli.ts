@@ -12,6 +12,7 @@ import {
   summarizeMeeting,
   type MeetingRecord,
 } from "./ingest.js";
+import { prepareMeeting, readManifest } from "./prepare.js";
 
 const VERSION = "0.1.0";
 
@@ -32,8 +33,9 @@ Uso:
 Comandos disponíveis:
   doctor [--json]                              Diagnóstico do ambiente
   ingest <audio> [--date YYYY-MM-DD]           Ingere um áudio (idempotente)
+  prepare <meetingId> [--force]                Normaliza e planeja chunks
   status [meetingId] [--json]                  Lista status/fase/custo
-  show <meetingId> [--format json]             Exibe o MeetingDoc/artefatos
+  show <meetingId> [--format json|manifest]    Exibe o MeetingDoc/artefatos
 
 Opções:
   -h, --help        Exibe esta ajuda
@@ -43,8 +45,9 @@ Exemplos:
   npm run minutes -- --help
   npm run minutes -- doctor --json
   npm run minutes -- ingest ./reuniao.mp3 --date 2026-12-30
+  npm run minutes -- prepare 2026_12_30_a1b2c3d4
   npm run minutes -- status --json
-  npm run minutes -- show 2026_12_30_a1b2c3d4 --format json`;
+  npm run minutes -- show 2026_12_30_a1b2c3d4 --format manifest`;
 
 function formatCost(costUsd: number): string {
   return `$${costUsd.toFixed(4)}`;
@@ -156,6 +159,42 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
       return 0;
     }
 
+    if (command === "prepare") {
+      let force = false;
+      let meetingId: string | undefined;
+      for (const arg of rest) {
+        if (arg === "--force") {
+          force = true;
+        } else if (arg.startsWith("-")) {
+          err(`Opção desconhecida para prepare: ${arg}`);
+          return 2;
+        } else if (!meetingId) {
+          meetingId = arg;
+        } else {
+          err(`Argumento inesperado para prepare: ${arg}`);
+          return 2;
+        }
+      }
+      if (!meetingId) {
+        err("Uso: minutes prepare <meetingId> [--force]");
+        return 2;
+      }
+      const config = loadLocalConfig();
+      const result = await prepareMeeting(config, meetingId, { force });
+      if (result.prepared) {
+        out(
+          `Preparado ${result.meetingId}: ${result.manifest.chunks.length} chunk(s) em ` +
+            `meetings/${result.doc.folder}/${"derived/manifest.json"}`,
+        );
+      } else {
+        out(
+          `${result.meetingId} já está preparado: ${result.manifest.chunks.length} chunk(s) ` +
+            "(use --force para refazer)",
+        );
+      }
+      return 0;
+    }
+
     if (command === "status") {
       let json = false;
       let meetingId: string | undefined;
@@ -206,7 +245,7 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         if (arg === "--format") {
           const value = rest[i + 1];
           if (!value || value.startsWith("--")) {
-            err("Opção --format exige um valor (summary ou json).");
+            err("Opção --format exige um valor (summary, json ou manifest).");
             return 2;
           }
           format = value;
@@ -227,8 +266,8 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         err("Uso: minutes show <meetingId> [--format summary|json]");
         return 2;
       }
-      if (format !== "summary" && format !== "json") {
-        err(`Formato inválido para show: "${format}". Use summary ou json.`);
+      if (format !== "summary" && format !== "json" && format !== "manifest") {
+        err(`Formato inválido para show: "${format}". Use summary, json ou manifest.`);
         return 2;
       }
       const config = loadLocalConfig();
@@ -236,6 +275,14 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
       if (!record) throw new UserError(`Reunião não encontrada: ${meetingId}`);
       if (format === "json") {
         out(JSON.stringify(record.doc, null, 2));
+      } else if (format === "manifest") {
+        const manifest = readManifest(join(config.meetingsDir, record.doc.folder));
+        if (!manifest) {
+          throw new UserError(
+            `Manifest not found for meeting ${meetingId}; run "minutes prepare ${meetingId}" first.`,
+          );
+        }
+        out(JSON.stringify(manifest, null, 2));
       } else {
         printMeetingDetail(record, cwd, out);
         const dir = join(config.meetingsDir, record.doc.folder);

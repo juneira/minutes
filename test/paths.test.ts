@@ -19,6 +19,7 @@ describe("paths", () => {
     expect(formatFromPath("/a/b/reuniao.mp3")).toBe("mp3");
     expect(formatFromPath("REUNIAO.WAV")).toBe("wav");
     expect(formatFromPath("audio.m4a")).toBe("m4a");
+    expect(formatFromPath("audio.mp4")).toBe("mp4");
     expect(formatFromPath("audio.ogg")).toBe("ogg");
     expect(formatFromPath("audio.webm")).toBe("webm");
     expect(formatFromPath("audio.flac")).toBe("flac");

@@ -8,10 +8,10 @@ Plano incremental para construir o sistema descrito em [`spec.md`](spec.md) e
 
 | Campo | Valor |
 | --- | --- |
-| **Fase atual** | **Fase 2 — Preparação de áudio e chunks** |
+| **Fase atual** | **Fase 3 — Transcrição nos 3 modelos via OpenRouter** |
 | **Status** | ⬜ pendente |
-| **Último entregável testável** | Fase 1: `minutes ingest`, `minutes status` e `minutes show` |
-| **Próximo passo** | executar a Fase 2 (`docs/plans/PHASE_2.md`) |
+| **Último entregável testável** | Fase 2: `minutes prepare <id>` + `derived/manifest.json` e `derived/chunks/` |
+| **Próximo passo** | executar a Fase 3 (`docs/plans/PHASE_3.md`) |
 
 > **Ao concluir cada fase**, atualizar:
 > 1. este bloco “Estado atual” (fase e status);
@@ -51,7 +51,7 @@ Legenda de status: ⬜ pendente · 🟨 em andamento · ✅ concluída · ⛔ bl
 | --- | --- | --- | --- | --- |
 | **0** | Fundação do projeto, CLI, config e diagnóstico do ambiente | `minutes doctor` e `minutes --help` | ✅ concluída | [PHASE_0.md](plans/PHASE_0.md) |
 | **1** | Ingestão idempotente de áudio e estado durável em SQLite | `minutes ingest <audio>`, `minutes status [id]`, `minutes show <id>` | ✅ concluída | [PHASE_1.md](plans/PHASE_1.md) |
-| **2** | Preparação de áudio: probe, normalização e plano de chunks | `minutes prepare <id>` + inspeção de `manifest.json`/`chunks/` | ⬜ pendente | [PHASE_2.md](plans/PHASE_2.md) |
+| **2** | Preparação de áudio: probe, normalização e plano de chunks | `minutes prepare <id>` + inspeção de `manifest.json`/`chunks/` | ✅ concluída | [PHASE_2.md](plans/PHASE_2.md) |
 | **3** | Transcrição nos 3 modelos via OpenRouter, com cache e degradação | `minutes transcribe <id>` (e `--fake`) + 3 arquivos em `transcriptions/` | ⬜ pendente | [PHASE_3.md](plans/PHASE_3.md) |
 | **4** | Alinhamento determinístico: tempos globais, turnos e candidatos | `minutes align <id>` + `derived/alignment.json` | ⬜ pendente | [PHASE_4.md](plans/PHASE_4.md) |
 | **5** | Vínculo global de falantes: embeddings locais, clusters e galeria `persons/` | `minutes link <id>`, `minutes persons list/show/enroll` | ⬜ pendente | [PHASE_5.md](plans/PHASE_5.md) |
