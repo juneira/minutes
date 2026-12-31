@@ -17,9 +17,7 @@ describe("stt model configs", () => {
     expect(modelArtifactFileName("microsoft/mai-transcribe-2")).toBe(
       "microsoft__mai-transcribe-2.json",
     );
-    expect(modelArtifactFileName("openai/whisper-large-v3-turbo")).toBe(
-      "openai__whisper-large-v3-turbo.json",
-    );
+    expect(modelArtifactFileName("custom/model:v2")).toBe("custom__model_v2.json");
     expect(modelArtifactFileName("elevenlabs/scribe-v2")).toBe(
       "elevenlabs__scribe-v2.json",
     );
@@ -55,21 +53,19 @@ describe("stt model configs", () => {
       keyterms: ["Marcelo"],
     });
 
-    const whisper = buildSttRequestBody("openai/whisper-large-v3-turbo", {
-      audioBase64: "CCC",
-      language: "pt",
-      keyterms: ["Marcelo"],
-    });
-    expect(whisper).not.toHaveProperty("diarize");
-    expect(whisper).not.toHaveProperty("keyterms");
-    expect(whisper).not.toHaveProperty("provider");
+    expect(() =>
+      buildSttRequestBody("openai/whisper-large-v3-turbo", {
+        audioBase64: "CCC",
+        language: "pt",
+      }),
+    ).toThrow(/Unsupported STT model/);
 
     expect(modelRequestParams("microsoft/mai-transcribe-2", { language: "pt" })).toEqual({
       language: "pt",
       diarize: true,
       keyterms: [],
     });
-    expect(getSttModelConfig("openai/whisper-large-v3-turbo").diarize).toBe(false);
+    expect(getSttModelConfig("elevenlabs/scribe-v2").diarize).toBe(true);
   });
 });
 

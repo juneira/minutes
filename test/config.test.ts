@@ -32,7 +32,6 @@ describe("config", () => {
     expect(config.language).toBe("pt");
     expect(config.sttModels).toEqual([
       "microsoft/mai-transcribe-2",
-      "openai/whisper-large-v3-turbo",
       "elevenlabs/scribe-v2",
     ]);
     expect(config.chunkMaxS).toBe(90);

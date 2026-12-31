@@ -19,6 +19,7 @@ export interface ClusterTurnInput {
   turnId: string;
   startS: number;
   endS: number;
+  localLabels?: Record<string, string>;
 }
 
 export interface ClusterInfo {
@@ -219,6 +220,29 @@ export function clusterEmbeddings(
       turnToCluster.set(turn.turnId, newIndex);
       warnings.push(
         `Turn ${turn.turnId}: no embedding available; created own cluster with low confidence.`,
+      );
+      continue;
+    }
+    // Prefer diarization labels shared with an already-assigned turn.
+    const labelMatches = new Map<number, number>();
+    if (turn.localLabels) {
+      for (const candidate of assignedTurns) {
+        if (!candidate.localLabels) continue;
+        for (const [alias, label] of Object.entries(turn.localLabels)) {
+          if (candidate.localLabels[alias] === label) {
+            const clusterIndex = turnToCluster.get(candidate.turnId)!;
+            labelMatches.set(clusterIndex, (labelMatches.get(clusterIndex) ?? 0) + 1);
+          }
+        }
+      }
+    }
+    if (labelMatches.size > 0) {
+      const clusterIndex = [...labelMatches.entries()].sort(
+        (a, b) => b[1] - a[1] || a[0] - b[0],
+      )[0]![0];
+      turnToCluster.set(turn.turnId, clusterIndex);
+      warnings.push(
+        `Turn ${turn.turnId}: no embedding available; assigned to cluster by diarization label.`,
       );
       continue;
     }

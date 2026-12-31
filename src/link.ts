@@ -315,6 +315,7 @@ export async function linkMeeting(
         turnId: turn.turnId,
         startS: turn.startS,
         endS: turn.endS,
+        localLabels: turn.localLabels,
       }));
       let cached: EmbeddingsFile | undefined;
       if (!options.force) {

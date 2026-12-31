@@ -23,6 +23,7 @@ import {
   listPersons,
 } from "./persons/persons.js";
 import { enrollCluster } from "./persons/enroll.js";
+import { mergeMeeting } from "./merge.js";
 
 const VERSION = "0.1.0";
 
@@ -47,6 +48,7 @@ Comandos disponíveis:
   transcribe <meetingId> [--models a,b] [--fake]  Transcreve nos modelos STT
   align <meetingId>                            Gera turnos/candidatos em alignment.json
   link <meetingId> [--force]                   Embeddings locais, clusters e match da galeria
+  merge <meetingId> [--fake]                   Consolida transcript.merged.md + merge_report.json
   persons list [--json]                        Lista pessoas cadastradas
   persons show <Pasta> [--json]                Detalha pessoa/voiceprints (sem vetores)
   persons enroll <meetingId> <clusterId> <Pasta>  Cadastra cluster na pessoa
@@ -66,6 +68,7 @@ Exemplos:
   npm run minutes -- transcribe 2026_12_30_a1b2c3d4 --fake
   npm run minutes -- align 2026_12_30_a1b2c3d4
   npm run minutes -- link 2026_12_30_a1b2c3d4
+  npm run minutes -- merge 2026_12_30_a1b2c3d4 --fake
   npm run minutes -- persons list
   npm run minutes -- status --json
   npm run minutes -- show 2026_12_30_a1b2c3d4 --format manifest`;
@@ -86,6 +89,12 @@ function printMeetingDetail(record: MeetingRecord, cwd: string, out: (line: stri
   out(`audio.sizeBytes: ${doc.audio.sizeBytes}`);
   out(`costUsd: ${formatCost(doc.costUsd)}`);
   if (doc.pipelineTaskId !== undefined) out(`pipelineTaskId: ${doc.pipelineTaskId}`);
+  if (doc.merge) {
+    out(
+      `merge: ${doc.merge.turns} turno(s), ${doc.merge.consensusTurns} resolvido(s), ` +
+        `${doc.merge.notUnderstoodTurns} [não entendido]`,
+    );
+  }
   if (doc.error) out(`error: [${doc.error.phase}] ${doc.error.message}`);
   const absoluteAudio = resolve(cwd, doc.audio.path);
   out(`audio.exists: ${existsSync(absoluteAudio) ? "sim" : "não"}`);
@@ -305,6 +314,53 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         err(`[aviso] ${warning}`);
       }
       return result.status === "failed" ? 1 : 0;
+    }
+
+    if (command === "merge") {
+      let fake = false;
+      let meetingId: string | undefined;
+      for (const arg of rest) {
+        if (arg === "--fake") {
+          fake = true;
+        } else if (arg.startsWith("-")) {
+          err(`Opção desconhecida para merge: ${arg}`);
+          return 2;
+        } else if (!meetingId) {
+          meetingId = arg;
+        } else {
+          err(`Argumento inesperado para merge: ${arg}`);
+          return 2;
+        }
+      }
+      if (!meetingId) {
+        err("Uso: minutes merge <meetingId> [--fake]");
+        return 2;
+      }
+      const config = loadLocalConfig();
+      const result = await mergeMeeting(config, meetingId, {
+        fake,
+        ...(env.MINUTES_MERGE_FIXTURE ? { fixturePath: env.MINUTES_MERGE_FIXTURE } : {}),
+      });
+      if (result.updated) {
+        out(
+          `Merge ${result.meetingId} (${result.mode}): ${result.report.summary.turns} turno(s), ` +
+            `${result.report.summary.turns - result.report.summary.notUnderstood} resolvido(s), ` +
+            `${result.report.summary.notUnderstood} [não entendido] -> ` +
+            `meetings/${result.doc.folder}/transcript.merged.md`,
+        );
+      } else {
+        out(
+          `Merge ${result.meetingId} já está atualizado (${result.mode}): ` +
+            `${result.report.summary.turns} turno(s), ` +
+            `${result.report.summary.notUnderstood} [não entendido]`,
+        );
+      }
+      out(
+        `  consensus=${result.report.summary.consensus} majority=${result.report.summary.majority} ` +
+          `judged=${result.report.summary.judged} not_understood=${result.report.summary.notUnderstood}`,
+      );
+      for (const warning of result.warnings) err(`[aviso] ${warning}`);
+      return 0;
     }
 
     if (command === "link") {
@@ -597,7 +653,7 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         } else if (arg === "--format") {
           const value = rest[i + 1];
           if (!value || value.startsWith("--")) {
-            err("Opção --format exige um valor (summary, json, manifest, alignment ou clusters).");
+            err("Opção --format exige um valor (summary, json, manifest, alignment, clusters ou merged).");
             return 2;
           }
           format = value;
@@ -623,10 +679,11 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
         format !== "json" &&
         format !== "manifest" &&
         format !== "alignment" &&
-        format !== "clusters"
+        format !== "clusters" &&
+        format !== "merged"
       ) {
         err(
-          `Formato inválido para show: "${format}". Use summary, json, manifest, alignment ou clusters.`,
+          `Formato inválido para show: "${format}". Use summary, json, manifest, alignment, clusters ou merged.`,
         );
         return 2;
       }
@@ -656,6 +713,26 @@ export async function runCli(argv: string[], io: Partial<CliIO> = {}): Promise<n
           out(JSON.stringify(alignment, null, 2));
         } else {
           printAlignmentSummary(alignment, out);
+        }
+      } else if (format === "merged") {
+        const mergedPath = join(
+          config.meetingsDir,
+          record.doc.folder,
+          "transcript.merged.md",
+        );
+        if (!existsSync(mergedPath)) {
+          throw new UserError(
+            `Merged transcript not found for meeting ${meetingId}; run "minutes merge ${meetingId}" first.`,
+          );
+        }
+        if (asJson) {
+          const reportPath = join(config.meetingsDir, record.doc.folder, "merge_report.json");
+          if (!existsSync(reportPath)) {
+            throw new UserError(`Merge report not found for meeting ${meetingId}.`);
+          }
+          out(JSON.stringify(JSON.parse(readFileSync(reportPath, "utf8")), null, 2));
+        } else {
+          out(readFileSync(mergedPath, "utf8").trimEnd());
         }
       } else if (format === "clusters") {
         const clustersPath = join(

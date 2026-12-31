@@ -16,14 +16,6 @@ export const STT_MODEL_CONFIGS: Record<string, SttModelConfig> = {
     supportsKeyterms: true,
     referenceCostPerSecond: 0.0000278,
   },
-  "openai/whisper-large-v3-turbo": {
-    modelId: "openai/whisper-large-v3-turbo",
-    vendor: "openai",
-    provider: "openai",
-    diarize: false,
-    supportsKeyterms: false,
-    referenceCostPerSecond: 0.000003,
-  },
   "elevenlabs/scribe-v2": {
     modelId: "elevenlabs/scribe-v2",
     vendor: "elevenlabs",
@@ -107,8 +99,6 @@ export function buildSttRequestBody(
   } else if (modelId === "elevenlabs/scribe-v2") {
     body.diarize = true;
     if (keyterms.length > 0) body.keyterms = keyterms;
-  } else if (modelId === "openai/whisper-large-v3-turbo") {
-    // Whisper does not support diarization or keyterms on OpenRouter.
   } else if (config.supportsKeyterms && keyterms.length > 0) {
     body.keyterms = keyterms;
   }

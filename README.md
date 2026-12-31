@@ -5,9 +5,10 @@ consolidadas e nomeadas, usando **OpenRouter** (STT + agentes de chat),
 **`@earendil-works/pi-durable` + SQLite** para orquestração durável e
 **embeddings de voz locais** para reconhecer pessoas entre reuniões.
 
-> **Status atual**: Fase 5 concluída (`minutes link`, embeddings locais ONNX,
-> clusters/galeria e `minutes persons ...`). Próxima etapa: Fase 6 (merge e
-> consenso). Veja [`docs/PLAN.md`](docs/PLAN.md).
+> **Status atual**: Fase 6 concluída (`minutes merge` com consenso
+> determinístico + agente, `transcript.merged.md` e `merge_report.json`).
+> Próxima etapa: Fase 7 (identificação e cadastro em `persons/`). Veja
+> [`docs/PLAN.md`](docs/PLAN.md).
 
 ## O que o sistema faz
 
@@ -15,10 +16,12 @@ Dado um arquivo de áudio de reunião:
 
 1. **Prepara** o áudio localmente (`ffprobe`, normalização 16 kHz mono MP3,
    chunks com overlap e corte em silêncio).
-2. **Transcreve** o áudio em três modelos de STT diferentes via OpenRouter:
+2. **Transcreve** o áudio em dois modelos de STT via OpenRouter:
    - `microsoft/mai-transcribe-2` (diarização, word timestamps)
-   - `openai/whisper-large-v3-turbo` (custo baixo, sem diarização)
    - `elevenlabs/scribe-v2` (diarização, word timestamps)
+
+   > O `openai/whisper-large-v3-turbo` foi removido por baixa qualidade nos
+   > testes reais (sem diarização e mais erros de conteúdo).
 3. **Alinha** tempos e turnos deterministicamente, gerando candidatos por
    turno/modelo.
 4. **Vincula falantes globalmente** (`link`): embeddings de voz locais + clustering
@@ -43,7 +46,6 @@ meetings/
     ├── audio.<ext>                       # original imutável
     ├── transcriptions/                   # um arquivo por modelo de STT
     │   ├── microsoft__mai-transcribe-2.json
-    │   ├── openai__whisper-large-v3-turbo.json
     │   └── elevenlabs__scribe-v2.json
     ├── derived/                          # manifest, chunks, clipes, embeddings...
     ├── transcript.merged.md              # [Person N] + [não entendido]
@@ -78,7 +80,7 @@ minutes ingest <audio> [--date YYYY-MM-DD]   # cria reunião (idempotente)
 minutes status [meetingId]                   # lista status/fase/custo
 minutes show <meetingId> --format final      # exibe merged/final/artifacts
 minutes prepare <meetingId>                  # áudio + chunks
-minutes transcribe <meetingId>               # 3 modelos STT (com cache)
+minutes transcribe <meetingId>               # 2 modelos STT (com cache)
 minutes align <meetingId>                    # turnos + candidatos
 minutes link <meetingId>                     # embeddings + clusters + galeria
 minutes merge <meetingId>                    # transcript.merged.md
@@ -114,7 +116,7 @@ minutes speakers list|set
 | 0 | Fundação, CLI e `minutes doctor` |
 | 1 | Ingestão idempotente + estado durável em SQLite |
 | 2 | Preparação de áudio e chunks |
-| 3 | Transcrição nos 3 modelos via OpenRouter |
+| 3 | Transcrição via OpenRouter (MAI + Scribe) |
 | 4 | Alinhamento determinístico |
 | 5 | Link global: embeddings locais, clusters e galeria `persons/` |
 | 6 | Merge/consenso com `[não entendido]` |

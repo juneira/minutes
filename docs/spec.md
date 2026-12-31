@@ -60,13 +60,16 @@ Todos suportam `response_format: "verbose_json"` e
 | Modelo (`model`) | Diarização | Timestamps | Preço de referência* | Observações |
 | --- | --- | --- | --- | --- |
 | `microsoft/mai-transcribe-2` | Sim (`provider.options.azure.diarization.enabled = true`) | segmento + palavra | US$ 0,10 / hora (~US$ 0,0000278/s) | 60 idiomas, code-switching, `keyterms` (até 1000), estilo `clean`/`verbatim`; provedor Azure; ~2× tempo real. |
-| `openai/whisper-large-v3-turbo` | **Não** | segmento + palavra | US$ 0,000003–0,000011 / s (~US$ 0,0108–0,0396 / hora) | Roteado entre DeepInfra/Groq/Prime Intellect; 99+ idiomas; sem `diarize`/`keyterms`; melhor custo. |
 | `elevenlabs/scribe-v2` | Sim (`diarize: true`) | segmento + palavra | ~US$ 0,000061 / s (~US$ 0,2196 / hora) | 90+ idiomas, timestamps por palavra, event tagging; provedor ElevenLabs; ~9,4× tempo real. |
 
 \* Preços de tabela consultados na documentação pública; o custo real deve ser
 lido de `usage.cost` na resposta e contabilizado por reunião (`pi.usage` +
-`MeetingDoc.costUsd`). A rota de provedores do Whisper altera o preço
-(`provider.order` / `provider.only` se necessário).
+`MeetingDoc.costUsd`).
+
+> **Atualização:** o `openai/whisper-large-v3-turbo` foi removido por baixa
+> qualidade nos testes reais (sem diarização e mais erros de conteúdo).
+> Restaram os dois modelos ativos: `microsoft/mai-transcribe-2` e
+> `elevenlabs/scribe-v2`.
 
 Configuração de requisição por modelo (adaptador em `stt/models.ts`):
 
@@ -94,13 +97,6 @@ Configuração de requisição por modelo (adaptador em `stt/models.ts`):
   language: "pt"
 }
 
-// Whisper large v3 turbo (sem diarização)
-{
-  model: "openai/whisper-large-v3-turbo",
-  response_format: "verbose_json",
-  timestamp_granularities: ["segment", "word"],
-  language: "pt"
-}
 ```
 
 Regras da API relevantes (ver `docs/guides/overview/multimodal/stt`):
@@ -125,7 +121,6 @@ minutes/
 │       ├── audio.<ext>                      # original, imutável
 │       ├── transcriptions/                  # criada ao iniciar o processamento
 │       │   ├── microsoft__mai-transcribe-2.json
-│       │   ├── openai__whisper-large-v3-turbo.json
 │       │   └── elevenlabs__scribe-v2.json
 │       ├── derived/
 │       │   ├── manifest.json                # hash, probe, plano de chunks
@@ -468,7 +463,7 @@ ferramentas.
    - Normaliza para uso nos modelos: mono, 16 kHz, MP3 64 kbps (compatível com
      todos os provedores; ~0,5 MB/min) em `derived/audio.mp3` (temporário ou
      mantido).
-   - **Plano de chunks único para os três modelos** (garante timestamps
+   - **Plano de chunks único para os dois modelos ativos** (garante timestamps
      comparáveis):
      - duração-alvo por chunk: até 90 s (configurável), corte no silêncio mais
        próximo dentro de `[60, 90] s` (`ffmpeg silencedetect`);
@@ -486,7 +481,7 @@ ferramentas.
      `minutes.transcribe-model` (`ownership: { kind: "task", taskId }`) e
      gravando seus IDs no checkpoint.
 
-### 5.2 Transcrição nos três modelos (`transcribe`)
+### 5.2 Transcrição nos modelos ativos (`transcribe`)
 
 - A tarefa `minutes.pipeline` entra em `waiting` com
   `{ on: [3 tasks], policy: "allSettled" }` (não falha tudo se um modelo
@@ -535,7 +530,7 @@ cada modelo. **Sem LLM** e sem decidir ainda a identidade global dos falantes
    rótulos locais de cada modelo (`localLabels: { mai?: "chunk0:S0", scribe?: ...
    }`) — rótulos locais **não** são comparáveis entre chunks/modelos. Mapear o
    diarizador secundário por sobreposição temporal (IoU ≥ 0,5) para marcar
-   `speakerAgreement`; divergência vira warning. Whisper não tem rótulos:
+   `speakerAgreement`; divergência vira warning. Modelos sem diarização não têm rótulos:
    contribui só com texto/timestamps.
 3. **Fallback sem voiceprints** (`MINUTES_VOICEPRINT_MODE=off` ou modelo local
    indisponível): fazer o stitching legado por sobreposição entre chunks
@@ -651,7 +646,9 @@ Estratégia híbrida (barata e auditável):
      maioria quando existir; senão `[não entendido]`.
 3. Montar `transcript.merged.md` na ordem dos turnos com
    `[HH:MM:SS] [Person N]: texto`, e `merge_report.json` com candidatos,
-   similaridades, decisão e origem (determinística/agente) por turno.
+   similaridades, tokens sensíveis, decisão, origem (determinística/agente) e
+   spans divergentes por turno. Decisões do agente são persistidas em
+   `derived/merge/decisions*.json` por janela para retomada idempotente.
 
 ### 5.6 Identificação de falantes (`identify`)
 
@@ -880,8 +877,8 @@ MINUTES_DB=data/minutes.sqlite
 MINUTES_MEETINGS_DIR=meetings
 MINUTES_PERSONS_DIR=persons
 MINUTES_LANGUAGE=pt                      # vazio => detecção automática
-MINUTES_STT_MODELS=microsoft/mai-transcribe-2,openai/whisper-large-v3-turbo,elevenlabs/scribe-v2
-MINUTES_CHAT_MODEL_MERGE=<modelo-openrouter-validado>
+MINUTES_STT_MODELS=microsoft/mai-transcribe-2,elevenlabs/scribe-v2
+MINUTES_CHAT_MODEL_MERGE=deepseek/deepseek-v4.1-flash-1214  # validado no catálogo pi-ai
 MINUTES_CHAT_MODEL_IDENTIFY=<modelo-openrouter-validado>
 MINUTES_CHAT_MODEL_REPLACE=<modelo-openrouter-validado>
 MINUTES_CHUNK_MAX_S=90
@@ -940,7 +937,7 @@ MINUTES_AUTO_CREATE_PERSONS=true         # criar pasta em persons/ com evidênci
   evitar logar transcrições.
 - Se privacidade do provedor exigir, usar `provider.zdr: true` /
   `data_collection: "deny"` nas requisições de STT (pode restringir provedores
-  disponíveis, ex.: roteamento do Whisper) e modelo de chat compatível.
+  disponíveis) e modelo de chat compatível.
 - Caminhos: validar `meetingId`, `clipId`, nomes de pasta de pessoa e saídas de
   ferramentas contra traversal; toda escrita fica sob `meetings/`/`persons/`/
   `data/`.
@@ -955,7 +952,7 @@ MINUTES_AUTO_CREATE_PERSONS=true         # criar pasta em persons/ com evidênci
 | Retries STT | 3 tentativas com backoff exponencial + jitter em 429/5xx/timeout; erro 400 de parâmetro não retenta (corrige/configura). |
 | Retries agentes | `pi-durable` (`settings.retry`) + limite de correções de schema por ferramenta. |
 | Modelos mínimos | 2 de 3 transcrições para seguir em degradado; < 2 → `failed`. |
-| Custo STT (1 h de áudio) | MAI ≈ US$ 0,10; Whisper ≈ US$ 0,01–0,04; Scribe ≈ US$ 0,22 → total ≈ US$ 0,33–0,36/h de áudio (tabela; validar com `usage.cost`). |
+| Custo STT (1 h de áudio) | MAI ≈ US$ 0,10; Scribe ≈ US$ 0,22 → total ≈ US$ 0,32/h de áudio (tabela; validar com `usage.cost`). |
 | Custo chat | Merge por turnos (só divergências vão ao agente se a pré-classificação filtrar); identify com poucos clipes; replace sobre o transcript. Depende do modelo; orçar por reunião e impor `MINUTES_MAX_COST_USD` opcional. |
 | Duração máxima | Configurável; sem limite rígido (chunks), mas guardar orçamento/tempo e abortar se exceder. |
 | Embeddings locais | Sem custo de API; CPU/GPU local. ~1 embedding por turno/segmento (1,5–10 s); cachear em `embeddings.json` por `(meeting, turn, tempo, modelo)`. |
@@ -976,7 +973,7 @@ execução sobrescreve atomicamente só após sucesso; manter `.bak` se desejado
   (invariância); clusterização de embeddings (threshold/mesclagem); match com
   galeria (HIGH/GRAY/MARGIN, empate, homônimo); dedupe e limite de samples por
   pessoa; incompatibilidade `model`/`dim`.
-- **Integração com fixtures**: respostas gravadas dos 3 modelos (JSON),
+- **Integração com fixtures**: respostas gravadas dos modelos ativos (JSON),
   áudios curtos sintéticos (ex.: 2–3 falantes com apresentações) e embeddings
   pré-calculados/fixtures de voz; pipeline completo com STT mockado;
   `MemoryStorage` e SQLite.
@@ -1075,7 +1072,7 @@ execução sobrescreve atomicamente só após sucesso; manter `.bak` se desejado
   requisições; com embeddings o agrupamento global resolve isso, mas os turnos
   base ainda dependem do diarizador primário. Validar com áudios reais
   (golden set).
-- **Whisper não diariza**: contribui só com texto; sem nenhum diarizador, o
+- **Modelo sem diarização** contribui só com texto; sem nenhum diarizador, o
   `link` agrupa por embedding os turnos brutos (sem fronteiras de falante
   confiáveis) e marca confiança baixa — tratar como caso explícito/revisão.
 - **Timeout de 60 s do provedor**: chunks de 90 s no MAI (~2× tempo real) podem

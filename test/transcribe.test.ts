@@ -52,10 +52,9 @@ describe("transcribe --fake", () => {
     expect(result.status).toBe("aligning");
     expect(result.degraded).toBe(false);
     expect(result.warnings).toEqual([]);
-    expect(Object.keys(result.models)).toHaveLength(3);
+    expect(Object.keys(result.models)).toHaveLength(2);
     expect(result.artifacts).toEqual([
       "transcriptions/microsoft__mai-transcribe-2.json",
-      "transcriptions/openai__whisper-large-v3-turbo.json",
       "transcriptions/elevenlabs__scribe-v2.json",
     ]);
     expect(result.costUsd).toBeGreaterThan(0);
@@ -64,7 +63,6 @@ describe("transcribe --fake", () => {
     expect(readdirSync(join(meetingDir, "transcriptions")).sort()).toEqual([
       "elevenlabs__scribe-v2.json",
       "microsoft__mai-transcribe-2.json",
-      "openai__whisper-large-v3-turbo.json",
     ]);
 
     const mai = JSON.parse(
@@ -91,11 +89,11 @@ describe("transcribe --fake", () => {
     expect(chunk.generationId).toMatch(/^fake-/);
     expect(mai.usage.costUsd).toBeCloseTo(chunk.usage.costUsd, 8);
 
-    const whisper = JSON.parse(
-      readFileSync(join(meetingDir, "transcriptions", "openai__whisper-large-v3-turbo.json"), "utf8"),
+    const scribe = JSON.parse(
+      readFileSync(join(meetingDir, "transcriptions", "elevenlabs__scribe-v2.json"), "utf8"),
     ) as TranscriptionArtifact;
-    expect(whisper.chunks[0]!.speakerLabels).toEqual([]);
-    expect(whisper.params).not.toHaveProperty("keyterms");
+    expect(scribe.chunks[0]!.speakerLabels).toEqual([0, 1]);
+    expect(scribe.params).toMatchObject({ diarize: true, keyterms: [] });
 
     const doc = (await getMeeting(config, ingested.meetingId))?.doc;
     expect(doc?.status).toBe("aligning");
@@ -137,17 +135,17 @@ describe("transcribe --fake", () => {
         await opened.close();
       }
     };
-    expect(await countTasks()).toBe(3);
+    expect(await countTasks()).toBe(2);
 
     const second = await transcribeMeeting(config, ingested.meetingId, { fake: true });
     expect(second.status).toBe("aligning");
     expect(second.costUsd).toBeCloseTo(first.costUsd, 8);
     expect(artifactPaths.map((path) => statSync(path).mtimeMs)).toEqual(beforeMtimes);
     expect(artifactPaths.map((path) => readFileSync(path, "utf8"))).toEqual(beforeContents);
-    expect(await countTasks()).toBe(3);
+    expect(await countTasks()).toBe(2);
   });
 
-  it("degrades with 2 successful models and fails with only 1", async () => {
+  it("fails with fewer than 2 valid models and keeps already written artifacts", async () => {
     const cwd = makeTempProject("minutes-transcribe-degraded-");
     const audio = join(cwd, "curto.wav");
     generateTone(audio, 4);
@@ -156,21 +154,21 @@ describe("transcribe --fake", () => {
 
     const fixturesOneMissing = join(cwd, "fixtures-one-missing");
     copyFixturesExcept(fixturesOneMissing, ["microsoft__mai-transcribe-2.json"]);
-    const degraded = await transcribeMeeting(config, ingested.meetingId, {
+    const failedOne = await transcribeMeeting(config, ingested.meetingId, {
       fake: true,
       fixturesDir: fixturesOneMissing,
     });
-    expect(degraded.status).toBe("aligning");
-    expect(degraded.degraded).toBe(true);
-    expect(degraded.models["microsoft/mai-transcribe-2"]?.status).toBe("failed");
-    expect(degraded.models["openai/whisper-large-v3-turbo"]?.status).toBe("done");
-    expect(degraded.models["elevenlabs/scribe-v2"]?.status).toBe("done");
-    expect(degraded.warnings[0]).toContain("microsoft/mai-transcribe-2");
+    expect(failedOne.status).toBe("failed");
+    expect(failedOne.degraded).toBe(false);
+    expect(failedOne.models["microsoft/mai-transcribe-2"]?.status).toBe("failed");
+    expect(failedOne.models["elevenlabs/scribe-v2"]?.status).toBe("done");
+    expect(failedOne.warnings[0]).toContain("microsoft/mai-transcribe-2");
 
     const doc = (await getMeeting(config, ingested.meetingId))?.doc;
-    expect(doc?.status).toBe("aligning");
+    expect(doc?.status).toBe("failed");
+    expect(doc?.error?.phase).toBe("transcribe");
     expect(doc?.warnings).toHaveLength(1);
-    expect(existsSync(join(cwd, "meetings", ingested.meetingId, "transcriptions", "openai__whisper-large-v3-turbo.json"))).toBe(true);
+    expect(existsSync(join(cwd, "meetings", ingested.meetingId, "transcriptions", "elevenlabs__scribe-v2.json"))).toBe(true);
     expect(existsSync(join(cwd, "meetings", ingested.meetingId, "transcriptions", "microsoft__mai-transcribe-2.json"))).toBe(false);
 
     const cwd2 = makeTempProject("minutes-transcribe-failed-");
@@ -192,7 +190,7 @@ describe("transcribe --fake", () => {
     const failedDoc = (await getMeeting(config2, ingested2.meetingId))?.doc;
     expect(failedDoc?.status).toBe("failed");
     expect(failedDoc?.error?.phase).toBe("transcribe");
-    expect(failedDoc?.models["openai/whisper-large-v3-turbo"]?.status).toBe("done");
+    expect(failedDoc?.models["elevenlabs/scribe-v2"]?.status).toBe("failed");
   });
 
   it("supports the CLI with --fake and exits non-zero on failure", async () => {

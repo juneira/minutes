@@ -31,10 +31,11 @@ Dado um áudio de reunião:
 
 1. **Preparar** o áudio (ffprobe, normalização 16 kHz mono MP3, plano de chunks
    com overlap de 6 s, corte em silêncio, alvo ≤ 90 s).
-2. **Transcrever** nos 3 modelos via OpenRouter
-   (`microsoft/mai-transcribe-2`, `openai/whisper-large-v3-turbo`,
-   `elevenlabs/scribe-v2`), com `verbose_json` + timestamps de segmento/palavra,
-   cache em disco e artefatos em `meetings/<YYYY_MM_DD_HASH>/transcriptions/`.
+2. **Transcrever** nos 2 modelos ativos via OpenRouter
+   (`microsoft/mai-transcribe-2`, `elevenlabs/scribe-v2`), com `verbose_json` +
+   timestamps de segmento/palavra, cache em disco e artefatos em
+   `meetings/<YYYY_MM_DD_HASH>/transcriptions/`. (O Whisper
+   `openai/whisper-large-v3-turbo` foi removido por baixa qualidade.)
 3. **Alinhar** deterministicamente os tempos/turnos e gerar candidatos por
    turno/modelo (`alignment.json`).
 4. **Vincular falantes globalmente** (`link`): embeddings de voz **locais**
@@ -119,7 +120,7 @@ no meio de uma fase retoma do último checkpoint sem duplicar chamadas/artefatos
 0 Fundação/CLI (doctor)
 → 1 Ingestão + SQLite (ingest/status/show)
 → 2 Preparação de áudio/chunks (prepare)
-→ 3 Transcrição 3 modelos (transcribe, --fake)
+→ 3 Transcrição 2 modelos (transcribe, --fake)
 → 4 Alinhamento (align)
 → 5 Link: embeddings/clusters/galeria (link, persons ...)
 → 6 Merge/consenso (merge, --fake)

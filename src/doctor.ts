@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, mkdirSync, statSync } from "node:fs";
 import { dirname } from "node:path";
 import type { MinutesConfig } from "./config.js";
+import { validateOpenRouterChatModel } from "./agents/models.js";
 
 export interface DoctorCheck {
   name: string;
@@ -127,6 +128,23 @@ export function runDoctor(config: MinutesConfig, options: DoctorOptions = {}): D
       ? "OPENROUTER_API_KEY definida"
       : "OPENROUTER_API_KEY ausente (defina em .env ou no ambiente)",
   });
+
+  if (!config.chatModelMerge.trim()) {
+    checks.push({
+      name: "chat_model_merge",
+      ok: true,
+      detail: "MINUTES_CHAT_MODEL_MERGE não configurado (obrigatório apenas no merge real)",
+    });
+  } else {
+    const validation = validateOpenRouterChatModel(config.chatModelMerge);
+    checks.push({
+      name: "chat_model_merge",
+      ok: validation.ok,
+      detail: validation.ok
+        ? `${config.chatModelMerge.trim()} (catálogo OpenRouter)`
+        : `modelo inválido: ${validation.reason ?? config.chatModelMerge}`,
+    });
+  }
 
   checks.push(checkWritableDirectory(config.meetingsDir, "meetings_dir"));
   checks.push(checkWritableDirectory(config.personsDir, "persons_dir"));

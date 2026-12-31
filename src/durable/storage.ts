@@ -14,8 +14,10 @@ import {
   createRegistry,
   defineExtension,
   Harness,
+  type Extension,
   type Report,
 } from "@earendil-works/pi-durable";
+import type { Models } from "@earendil-works/pi-ai/models";
 import { openNodeSqliteStorage } from "@earendil-works/pi-durable/storage/sqlite/node";
 import type { MinutesConfig } from "../config.js";
 import { UserError } from "../errors.js";
@@ -111,6 +113,8 @@ export interface OpenHarnessOptions {
   now?: () => number;
   onReport?: (report: Report) => void;
   taskMode?: "pipeline" | "transcribe";
+  extensions?: readonly Extension[];
+  models?: Models;
 }
 
 export interface OpenedHarness {
@@ -131,9 +135,13 @@ export async function openMinutesHarness(
   try {
     mkdirSync(dirname(config.dbPath), { recursive: true });
     storage = await openNodeSqliteStorage(config.dbPath);
-    const models = createModels();
+    const models = options.models ?? createModels();
     const registry = createRegistry();
-    registry.install(options.taskMode === "transcribe" ? TranscribeExtension : MinutesExtension);
+    if (options.extensions) {
+      for (const extension of options.extensions) registry.install(extension);
+    } else {
+      registry.install(options.taskMode === "transcribe" ? TranscribeExtension : MinutesExtension);
+    }
     const harness = await Harness.open(
       storage,
       {

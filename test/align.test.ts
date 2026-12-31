@@ -220,7 +220,7 @@ describe("align command and artifact", () => {
     expect(alignment.turns[0].candidates["microsoft/mai-transcribe-2"].text).toContain(
       "Bom dia a todos",
     );
-    expect(alignment.turns[1].candidates["openai/whisper-large-v3-turbo"].text).toContain(
+    expect(alignment.turns[1].candidates["elevenlabs/scribe-v2"].text).toContain(
       "Vamos comecar",
     );
 

@@ -51,6 +51,7 @@ export interface MeetingSummary {
   format: string;
   sizeBytes: number;
   pipelineTaskId?: number;
+  merge?: MeetingDoc["merge"];
 }
 
 export function summarizeMeeting(doc: Readonly<MeetingDoc>): MeetingSummary {
@@ -65,6 +66,7 @@ export function summarizeMeeting(doc: Readonly<MeetingDoc>): MeetingSummary {
     format: doc.audio.format,
     sizeBytes: doc.audio.sizeBytes,
     ...(doc.pipelineTaskId !== undefined ? { pipelineTaskId: doc.pipelineTaskId } : {}),
+    ...(doc.merge ? { merge: doc.merge } : {}),
   };
 }
 

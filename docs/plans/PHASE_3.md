@@ -1,5 +1,11 @@
 # Fase 3 — Transcrição nos 3 modelos via OpenRouter
 
+> **Atualização posterior (Fase 6):** o modelo
+> `openai/whisper-large-v3-turbo` foi removido dos modelos ativos e de
+> `STT_MODEL_CONFIGS` por apresentar baixa qualidade nos testes reais
+> (sem diarização e erros de conteúdo). O pipeline ativo usa
+> `microsoft/mai-transcribe-2` + `elevenlabs/scribe-v2`.
+
 - **Status**: ✅ concluída
 - **Depende de**: Fase 2
 - **Referências**: `docs/spec.md` §2.1, §4.2, §5.2, §7, §11;

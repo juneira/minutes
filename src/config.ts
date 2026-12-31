@@ -138,7 +138,7 @@ export function loadConfig(options: LoadConfigOptions = {}): MinutesConfig {
 
   const sttModels = get(
     "MINUTES_STT_MODELS",
-    "microsoft/mai-transcribe-2,openai/whisper-large-v3-turbo,elevenlabs/scribe-v2",
+    "microsoft/mai-transcribe-2,elevenlabs/scribe-v2",
   )
     .split(",")
     .map((model) => model.trim())
@@ -176,7 +176,8 @@ export function loadConfig(options: LoadConfigOptions = {}): MinutesConfig {
     personsDir: resolve(cwd, get("MINUTES_PERSONS_DIR", "persons").trim() || "persons"),
     language: get("MINUTES_LANGUAGE", "pt").trim(),
     sttModels,
-    chatModelMerge: get("MINUTES_CHAT_MODEL_MERGE").trim(),
+    chatModelMerge:
+      get("MINUTES_CHAT_MODEL_MERGE", "deepseek/deepseek-v4.1-flash-1214").trim(),
     chatModelIdentify: get("MINUTES_CHAT_MODEL_IDENTIFY").trim(),
     chatModelReplace: get("MINUTES_CHAT_MODEL_REPLACE").trim(),
     chunkMaxS,

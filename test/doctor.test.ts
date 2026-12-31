@@ -38,6 +38,7 @@ describe("doctor", () => {
       "ffmpeg",
       "ffprobe",
       "openrouter_api_key",
+      "chat_model_merge",
       "meetings_dir",
       "persons_dir",
       "db",
@@ -100,6 +101,39 @@ describe("doctor", () => {
     const presentCheck = presentReport.checks.find((check) => check.name === "embedding_model");
     expect(presentCheck?.ok).toBe(true);
     expect(presentCheck?.detail).toContain(modelPath);
+  });
+
+  it("validates MINUTES_CHAT_MODEL_MERGE when configured", () => {
+    const cwd = makeProject();
+    const validConfig = loadConfig({
+      env: {
+        OPENROUTER_API_KEY: "sk-or-test",
+        MINUTES_CHAT_MODEL_MERGE: "deepseek/deepseek-v4.1-flash-1214",
+      },
+      cwd,
+    });
+    const validReport = runDoctor(validConfig, {
+      nodeVersion: "v24.22.3",
+      probeCommand: okProbe,
+    });
+    const validCheck = validReport.checks.find((check) => check.name === "chat_model_merge");
+    expect(validCheck?.ok).toBe(true);
+    expect(validCheck?.detail).toContain("catálogo OpenRouter");
+
+    const invalidConfig = loadConfig({
+      env: {
+        OPENROUTER_API_KEY: "sk-or-test",
+        MINUTES_CHAT_MODEL_MERGE: "invalid/model-does-not-exist",
+      },
+      cwd,
+    });
+    const invalidReport = runDoctor(invalidConfig, {
+      nodeVersion: "v24.22.3",
+      probeCommand: okProbe,
+    });
+    const invalidCheck = invalidReport.checks.find((check) => check.name === "chat_model_merge");
+    expect(invalidCheck?.ok).toBe(false);
+    expect(invalidCheck?.detail).toContain("modelo inválido");
   });
 
   it("reports unsupported Node and missing ffmpeg/ffprobe", () => {
